@@ -1,0 +1,377 @@
+# How to restart CLEANLY
+# docker compose down -v
+# docker compose build --no-cache
+# docker compose up
+# Then watch:
+# docker compose ps
+# docker compose logs -f callisto-workers
+
+# Root-level docker-compose for entire CallistoAI system
+# This orchestrates all services: infrastructure, workers, API, UI, and gateways
+
+services:
+  # ============================================
+  # Infrastructure Layer
+  # ============================================
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    container_name: callisto-zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - callisto-network
+    healthcheck:
+      test: echo ruok | nc localhost 2181 || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: callisto-kafka
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+      CONFLUENT_METRICS_ENABLE: 'false'
+    networks:
+      - callisto-network
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server kafka:29092 --list >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: callisto-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    networks:
+      - callisto-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  neo4j:
+    image: neo4j:5.15-community
+    container_name: callisto-neo4j
+    ports:
+      - "7474:7474"  # HTTP
+      - "7687:7687"  # Bolt
+    environment:
+      NEO4J_AUTH: neo4j/callistoai123
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_apoc_export_file_enabled: 'true'
+      NEO4J_apoc_import_file_enabled: 'true'
+      NEO4J_apoc_import_file_use__neo4j__config: 'true'
+      NEO4J_dbms_security_procedures_unrestricted: 'apoc.*'
+      NEO4J_dbms_memory_pagecache_size: 512M
+      NEO4J_dbms_memory_heap_max__size: 1G
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+      - neo4j-import:/var/lib/neo4j/import
+      - neo4j-plugins:/plugins
+    networks:
+      - callisto-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:7474 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  jenkins:
+    image: jenkins/jenkins:lts-jdk17
+    container_name: callisto-jenkins
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      JAVA_OPTS: >
+        -Djenkins.install.runSetupWizard=false
+        -Dhudson.security.csrf.GlobalCrumbIssuerConfiguration.DISABLE_CSRF_PROTECTION=true
+    networks:
+      - callisto-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # ============================================
+  # CallistoAI Core Services
+  # ============================================
+
+  # callisto-workers:
+  #   build:
+  #     context: ./services/workers
+  #     dockerfile: Dockerfile
+  #   container_name: callisto-workers
+  #   depends_on:
+  #     kafka:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #     neo4j:
+  #       condition: service_healthy
+  #     jenkins:
+  #       condition: service_started
+  #   environment:
+  #     JENKINS_URL: http://jenkins:8080
+  #     JENKINS_USERNAME: admin
+  #     JENKINS_API_TOKEN: ${JENKINS_API_TOKEN:-change-me}
+  #     KAFKA_BROKERS: kafka:29092
+  #     KAFKA_CLIENT_ID: callisto-workers
+  #     REDIS_HOST: redis
+  #     REDIS_PORT: 6379
+  #     LOG_LEVEL: info
+  #     ENABLE_HEALTH_ENDPOINT: 'true'
+  #     HEALTH_PORT: 3001
+  #   ports:
+  #     - "3001:3001"
+  #   volumes:
+  #     - ./services/workers/logs:/app/logs
+  #   networks:
+  #     - callisto-network
+  #   restart: unless-stopped
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3001/health || exit 1"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 5
+  #     start_period: 60s
+
+  mcp-server:
+    build:
+      context: ./services/mcp-server
+      dockerfile: Dockerfile
+    container_name: callisto-mcp-server
+    depends_on:
+      jenkins:
+        condition: service_started
+      neo4j:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      MCP_SERVER_PORT: 3002
+      MCP_SERVER_HOST: 0.0.0.0
+      NODE_ENV: development
+      JENKINS_URL: http://jenkins:8080
+      JENKINS_USERNAME: admin
+      JENKINS_API_TOKEN: ${JENKINS_API_TOKEN:-change-me}
+      JENKINS_TIMEOUT: 30000
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USERNAME: neo4j
+      NEO4J_PASSWORD: callistoai123
+      NEO4J_DATABASE: neo4j
+      KAFKA_BROKERS: kafka:29092
+      KAFKA_CLIENT_ID: callisto-mcp-server
+      KAFKA_BUILD_TASK_TOPIC: build_task
+      KAFKA_BUILD_EVENT_TOPIC: build_events
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_DB: 0
+      LOG_LEVEL: info
+    ports:
+      - "3002:3002"
+    volumes:
+      - ./services/mcp-server/logs:/app/logs
+    networks:
+      - callisto-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "ps aux | grep -q '[n]ode' && echo 'healthy' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ============================================
+  # API & Gateway Layer
+  # ============================================
+
+  # api:
+  #   build:
+  #     context: ./apps/api
+  #     dockerfile: Dockerfile
+  #   container_name: callisto-api
+  #   depends_on:
+  #     neo4j:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #     kafka:
+  #       condition: service_healthy
+  #     callisto-workers:
+  #       condition: service_healthy
+  #     mcp-server:
+  #       condition: service_healthy
+  #   environment:
+  #     NODE_ENV: production
+  #     PORT: 3000
+  #     NEO4J_URI: bolt://neo4j:7687
+  #     NEO4J_USERNAME: neo4j
+  #     NEO4J_PASSWORD: callistoai123
+  #     REDIS_HOST: redis
+  #     REDIS_PORT: 6379
+  #     REDIS_URL: redis://redis:6379/0
+  #     KAFKA_BROKERS: kafka:29092
+  #     KAFKA_CLIENT_ID: callisto-api
+  #     MCP_SERVER_URL: http://mcp-server:3002
+  #     WORKERS_URL: http://callisto-workers:3001
+  #     LOG_LEVEL: info
+  #     JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+  #     OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  #     OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  #     OPENROUTER_MODEL: ${OPENROUTER_MODEL:-minimax/minimax-m2:free}
+  #     JENKINS_URL: http://jenkins:8080
+  #     JENKINS_USERNAME: admin
+  #     JENKINS_API_TOKEN: ${JENKINS_API_TOKEN:-change-me}
+  #   ports:
+  #     - "3000:3000"
+  #   volumes:
+  #     - ./apps/api/logs:/app/logs
+  #   networks:
+  #     - callisto-network
+  #   restart: unless-stopped
+  #   healthcheck:
+  #     test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 3
+  #     start_period: 30s
+
+  mcp-gateway:
+    build:
+      context: ./services/docker-mcp-gateway
+      dockerfile: Dockerfile
+    container_name: mcp-gateway
+    depends_on:
+      redis:
+        condition: service_healthy
+      mcp-server:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      HOST: 0.0.0.0
+      LOG_LEVEL: info
+      # Disabled: MCP spawning not needed - server runs separately as callisto-mcp-server
+      # MCP_SERVER_PATH: node
+      # MCP_SERVER_ARGS: ../mcp-server/dist/index.js
+      MCP_SERVER_PATH: ""
+      MCP_SERVER_ARGS: ""
+      MCP_STARTUP_TIMEOUT: 15000
+      MCP_CALL_TIMEOUT: 30000
+      MCP_MAX_RETRIES: 3
+      POOL_MAX_CONNECTIONS: 10
+      POOL_MIN_CONNECTIONS: 2
+      POOL_IDLE_TIMEOUT: 30000
+      CACHE_ENABLED: 'true'
+      REDIS_URL: redis://redis:6379/1
+      CACHE_TTL: 300
+      METRICS_ENABLED: 'true'
+      CORS_ENABLED: 'true'
+      CORS_ORIGINS: 'http://localhost:*,http://127.0.0.1:*'
+    ports:
+      - "3003:3001"
+    networks:
+      - callisto-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3001/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # ============================================
+  # Monitoring & Observability (Optional)
+  # ============================================
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: callisto-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker-mcp-gateway/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - callisto-network
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: callisto-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - callisto-network
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+# ============================================
+# Volumes
+# ============================================
+
+volumes:
+  redis-data:
+  neo4j-data:
+  neo4j-logs:
+  neo4j-import:
+  neo4j-plugins:
+  jenkins-data:
+  prometheus-data:
+  grafana-data:
+
+# ============================================
+# Networks
+# ============================================
+
+networks:
+  callisto-network:
+    driver: bridge

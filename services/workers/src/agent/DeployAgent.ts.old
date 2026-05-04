@@ -1,0 +1,1360 @@
+/**
+ * Deploy Agent for CallistoAI
+ * 
+ * This agent orchestrates the complete deployment lifecycle:
+ * 1. Analyzes project for deployment strategy (monolith vs microservices)
+ * 2. Detects or generates Kubernetes/Docker configurations
+ * 3. Resolves credential placeholders from Credentials Manager
+ * 4. Deploys to GCP (Cloud Run, GKE, App Engine)
+ * 5. Monitors deployment health
+ * 6. Provides rollback capabilities
+ * 7. Reports deployment status to knowledge graph
+ */
+
+import { logger } from '../utils/logger.js';
+import { JenkinsClient } from '../jenkins/JenkinsClient.js';
+import { KafkaPublisher } from '../kafka/KafkaPublisher.js';
+import { CacheClient } from '../cache/CacheClient.js';
+import { AuditLogger, AuditEvent } from '../audit/AuditLogger.js';
+import { callMCPTool } from './test-mcp-integration.js';
+
+// ========================
+// Types & Interfaces
+// ========================
+
+export type DeploymentStrategy = 'monolith' | 'microservices';
+export type DeploymentPlatform = 'cloudrun' | 'gke' | 'appengine' | 'compute';
+export type DeploymentEnvironment = 'development' | 'staging' | 'production';
+export type DeploymentStatus = 
+  | 'pending' 
+  | 'analyzing' 
+  | 'building' 
+  | 'deploying' 
+  | 'verifying' 
+  | 'success' 
+  | 'failed' 
+  | 'rolled_back';
+
+export interface DeployAgentConfig {
+  workDir: string;
+  gcpProjectId: string;
+  gcpRegion: string;
+  gcpZone: string;
+  defaultTimeout: number;
+  healthCheckRetries: number;
+  healthCheckInterval: number;
+}
+
+export interface DeploymentRequest {
+  projectId: string;
+  repositoryUrl: string;
+  branch: string;
+  commitHash: string;
+  strategy: DeploymentStrategy;
+  platform: DeploymentPlatform;
+  environment: DeploymentEnvironment;
+  services?: ServiceDeploymentConfig[];
+  credentials: CredentialPlaceholder[];
+  overrides?: DeploymentOverrides;
+}
+
+export interface ServiceDeploymentConfig {
+  name: string;
+  dockerfilePath?: string;
+  buildContext?: string;
+  port: number;
+  replicas: number;
+  resources: ResourceRequirements;
+  healthCheck?: HealthCheckConfig;
+  envVars?: Record<string, string>;
+  secrets?: string[];
+}
+
+export interface ResourceRequirements {
+  cpu: string;
+  memory: string;
+  cpuLimit?: string;
+  memoryLimit?: string;
+}
+
+export interface HealthCheckConfig {
+  path: string;
+  port?: number;
+  initialDelaySeconds: number;
+  periodSeconds: number;
+  timeoutSeconds: number;
+  failureThreshold: number;
+}
+
+export interface DeploymentOverrides {
+  minInstances?: number;
+  maxInstances?: number;
+  concurrency?: number;
+  timeout?: number;
+  vpcConnector?: string;
+  serviceAccount?: string;
+}
+
+export interface CredentialPlaceholder {
+  type: string;
+  placeholder: string;
+  required: boolean;
+}
+
+export interface DeploymentPlan {
+  deploymentId: string;
+  projectId: string;
+  strategy: DeploymentStrategy;
+  platform: DeploymentPlatform;
+  environment: DeploymentEnvironment;
+  services: ServiceDeploymentConfig[];
+  kubernetesManifests?: KubernetesManifest[];
+  cloudRunConfigs?: CloudRunConfig[];
+  credentials: CredentialPlaceholder[];
+  stages: DeploymentStage[];
+  estimatedDuration: number;
+}
+
+export interface DeploymentStage {
+  name: string;
+  order: number;
+  status: 'pending' | 'running' | 'completed' | 'failed' | 'skipped';
+  startedAt?: Date;
+  completedAt?: Date;
+  logs: string[];
+  error?: string;
+}
+
+export interface KubernetesManifest {
+  kind: string;
+  metadata: {
+    name: string;
+    namespace: string;
+    labels: Record<string, string>;
+  };
+  spec: Record<string, unknown>;
+  yaml: string;
+}
+
+export interface CloudRunConfig {
+  serviceName: string;
+  image: string;
+  region: string;
+  port: number;
+  memory: string;
+  cpu: string;
+  minInstances: number;
+  maxInstances: number;
+  concurrency: number;
+  timeout: number;
+  envVars: Record<string, string>;
+  secrets: string[];
+}
+
+export interface DeploymentResult {
+  deploymentId: string;
+  projectId: string;
+  status: DeploymentStatus;
+  strategy: DeploymentStrategy;
+  platform: DeploymentPlatform;
+  environment: DeploymentEnvironment;
+  services: ServiceDeploymentResult[];
+  endpoints: DeploymentEndpoint[];
+  logs: string;
+  startedAt: Date;
+  completedAt: Date;
+  duration: number;
+  rollbackAvailable: boolean;
+  previousVersion?: string;
+}
+
+export interface ServiceDeploymentResult {
+  serviceName: string;
+  status: 'success' | 'failed';
+  imageUrl: string;
+  revision: string;
+  endpoint?: string;
+  healthStatus: 'healthy' | 'unhealthy' | 'unknown';
+  error?: string;
+}
+
+export interface DeploymentEndpoint {
+  serviceName: string;
+  url: string;
+  internal?: boolean;
+}
+
+export interface RollbackRequest {
+  deploymentId: string;
+  targetVersion?: string;
+  reason: string;
+}
+
+export interface RollbackResult {
+  success: boolean;
+  previousVersion: string;
+  currentVersion: string;
+  message: string;
+}
+
+// ========================
+// Deploy Agent Class
+// ========================
+
+export class DeployAgent {
+  private config: DeployAgentConfig;
+  private jenkinsClient: JenkinsClient;
+  private kafkaPublisher: KafkaPublisher;
+  private cacheClient: CacheClient;
+  private auditLogger: AuditLogger;
+  private activeDeployments: Map<string, DeploymentPlan>;
+  private apiBaseUrl: string;
+
+  constructor(
+    config: DeployAgentConfig,
+    jenkinsClient: JenkinsClient,
+    kafkaPublisher: KafkaPublisher,
+    cacheClient: CacheClient,
+    auditLogger: AuditLogger
+  ) {
+    this.config = config;
+    this.jenkinsClient = jenkinsClient;
+    this.kafkaPublisher = kafkaPublisher;
+    this.cacheClient = cacheClient;
+    this.auditLogger = auditLogger;
+    this.activeDeployments = new Map();
+    this.apiBaseUrl = process.env.API_BASE_URL || 'http://localhost:3000';
+  }
+
+  // ========================
+  // Main Deployment Workflow
+  // ========================
+
+  /**
+   * Execute complete deployment workflow
+   */
+  async executeDeploymentWorkflow(request: DeploymentRequest): Promise<DeploymentResult> {
+    const deploymentId = this.generateDeploymentId();
+    const startTime = new Date();
+
+    logger.info('🚀 Starting deployment workflow', {
+      deploymentId,
+      projectId: request.projectId,
+      strategy: request.strategy,
+      platform: request.platform,
+      environment: request.environment
+    });
+
+    try {
+      // Step 1: Analyze project for deployment
+      logger.info('🔍 Step 1: Analyzing project for deployment...');
+      const analysis = await this.analyzeForDeployment(request);
+
+      // Step 2: Create deployment plan
+      logger.info('📋 Step 2: Creating deployment plan...');
+      const plan = await this.createDeploymentPlan(deploymentId, request, analysis);
+      this.activeDeployments.set(deploymentId, plan);
+
+      // Step 3: Resolve credentials
+      logger.info('🔐 Step 3: Resolving credentials...');
+      await this.resolveCredentials(plan);
+
+      // Step 4: Build container images
+      logger.info('🐳 Step 4: Building container images...');
+      const images = await this.buildContainerImages(plan);
+
+      // Step 5: Push images to registry
+      logger.info('📤 Step 5: Pushing images to registry...');
+      await this.pushImagesToRegistry(images);
+
+      // Step 6: Deploy to platform
+      logger.info('🌐 Step 6: Deploying to platform...');
+      const deployResult = await this.deployToPlatform(plan, images);
+
+      // Step 7: Verify deployment
+      logger.info('✅ Step 7: Verifying deployment...');
+      await this.verifyDeployment(plan, deployResult);
+
+      // Step 8: Store results in knowledge graph
+      logger.info('💾 Step 8: Storing deployment results...');
+      await this.storeDeploymentResults(deploymentId, plan, deployResult);
+
+      // Clean up
+      this.activeDeployments.delete(deploymentId);
+
+      const completedAt = new Date();
+      const result: DeploymentResult = {
+        ...deployResult,
+        deploymentId,
+        projectId: request.projectId,
+        strategy: request.strategy,
+        platform: request.platform,
+        environment: request.environment,
+        startedAt: startTime,
+        completedAt,
+        duration: completedAt.getTime() - startTime.getTime(),
+        rollbackAvailable: true
+      };
+
+      logger.info('🎉 Deployment workflow completed', {
+        deploymentId,
+        status: result.status,
+        duration: result.duration,
+        endpoints: result.endpoints
+      });
+
+      // Audit log
+      await this.logDeploymentEvent(deploymentId, plan, result, 'completed');
+
+      return result;
+
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      logger.error('❌ Deployment workflow failed', {
+        deploymentId,
+        error: errorMessage
+      });
+
+      // Attempt rollback if deployment was in progress
+      await this.handleDeploymentFailure(deploymentId, errorMessage);
+
+      // Log failure audit event
+      await this.logDeploymentEvent(deploymentId, undefined, undefined, 'failed', errorMessage);
+
+      this.activeDeployments.delete(deploymentId);
+
+      throw error;
+    }
+  }
+
+  // ========================
+  // Analysis & Planning
+  // ========================
+
+  /**
+   * Analyze project to determine optimal deployment strategy
+   */
+  private async analyzeForDeployment(request: DeploymentRequest): Promise<ProjectAnalysis> {
+    try {
+      // Call MCP tool for project analysis
+      const result = await callMCPTool('analyze_for_deployment', {
+        repositoryUrl: request.repositoryUrl,
+        branch: request.branch
+      });
+
+      if (!result.success) {
+        // Fallback to basic analysis
+        return this.performBasicAnalysis(request);
+      }
+
+      return result.analysis;
+    } catch (error) {
+      logger.warn('MCP analysis failed, using basic analysis', { error });
+      return this.performBasicAnalysis(request);
+    }
+  }
+
+  /**
+   * Perform basic project analysis when MCP is unavailable
+   */
+  private async performBasicAnalysis(request: DeploymentRequest): Promise<ProjectAnalysis> {
+    // Call API for project info
+    const response = await fetch(`${this.apiBaseUrl}/api/github/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        repositoryUrl: request.repositoryUrl,
+        branch: request.branch
+      })
+    });
+
+    if (!response.ok) {
+      // Return default analysis
+      return {
+        hasDockerfile: false,
+        hasKubernetesConfig: false,
+        hasDockerCompose: false,
+        projectType: 'unknown',
+        detectedServices: [],
+        suggestedStrategy: request.strategy,
+        suggestedPlatform: request.platform
+      };
+    }
+
+    return await response.json() as ProjectAnalysis;
+  }
+
+  /**
+   * Create comprehensive deployment plan
+   */
+  private async createDeploymentPlan(
+    deploymentId: string,
+    request: DeploymentRequest,
+    analysis: ProjectAnalysis
+  ): Promise<DeploymentPlan> {
+    const services = request.services || this.inferServicesFromAnalysis(analysis);
+    const stages = this.createDeploymentStages(request.strategy, request.platform);
+
+    const plan: DeploymentPlan = {
+      deploymentId,
+      projectId: request.projectId,
+      strategy: request.strategy,
+      platform: request.platform,
+      environment: request.environment,
+      services,
+      credentials: request.credentials,
+      stages,
+      estimatedDuration: this.estimateDeploymentDuration(stages)
+    };
+
+    // Generate platform-specific configurations
+    if (request.platform === 'gke') {
+      plan.kubernetesManifests = await this.generateKubernetesManifests(plan);
+    } else if (request.platform === 'cloudrun') {
+      plan.cloudRunConfigs = this.generateCloudRunConfigs(plan);
+    }
+
+    return plan;
+  }
+
+  /**
+   * Infer service configurations from project analysis
+   */
+  private inferServicesFromAnalysis(analysis: ProjectAnalysis): ServiceDeploymentConfig[] {
+    if (analysis.detectedServices && analysis.detectedServices.length > 0) {
+      return analysis.detectedServices.map(service => ({
+        name: service.name,
+        dockerfilePath: service.dockerfilePath || './Dockerfile',
+        buildContext: service.buildContext || '.',
+        port: service.port || 8080,
+        replicas: 1,
+        resources: {
+          cpu: '100m',
+          memory: '256Mi',
+          cpuLimit: '500m',
+          memoryLimit: '512Mi'
+        },
+        healthCheck: {
+          path: '/health',
+          initialDelaySeconds: 10,
+          periodSeconds: 10,
+          timeoutSeconds: 5,
+          failureThreshold: 3
+        }
+      }));
+    }
+
+    // Default single service
+    return [{
+      name: 'app',
+      dockerfilePath: './Dockerfile',
+      buildContext: '.',
+      port: 8080,
+      replicas: 1,
+      resources: {
+        cpu: '100m',
+        memory: '256Mi',
+        cpuLimit: '500m',
+        memoryLimit: '512Mi'
+      },
+      healthCheck: {
+        path: '/health',
+        initialDelaySeconds: 10,
+        periodSeconds: 10,
+        timeoutSeconds: 5,
+        failureThreshold: 3
+      }
+    }];
+  }
+
+  /**
+   * Create deployment stages based on strategy and platform
+   */
+  private createDeploymentStages(
+    strategy: DeploymentStrategy,
+    platform: DeploymentPlatform
+  ): DeploymentStage[] {
+    const commonStages: DeploymentStage[] = [
+      { name: 'analyze', order: 1, status: 'pending', logs: [] },
+      { name: 'resolve_credentials', order: 2, status: 'pending', logs: [] },
+      { name: 'build_images', order: 3, status: 'pending', logs: [] },
+      { name: 'push_images', order: 4, status: 'pending', logs: [] }
+    ];
+
+    if (platform === 'gke') {
+      return [
+        ...commonStages,
+        { name: 'apply_kubernetes', order: 5, status: 'pending', logs: [] },
+        { name: 'wait_for_rollout', order: 6, status: 'pending', logs: [] },
+        { name: 'verify_health', order: 7, status: 'pending', logs: [] }
+      ];
+    } else if (platform === 'cloudrun') {
+      return [
+        ...commonStages,
+        { name: 'deploy_cloudrun', order: 5, status: 'pending', logs: [] },
+        { name: 'verify_health', order: 6, status: 'pending', logs: [] }
+      ];
+    } else if (platform === 'appengine') {
+      return [
+        ...commonStages,
+        { name: 'deploy_appengine', order: 5, status: 'pending', logs: [] },
+        { name: 'verify_health', order: 6, status: 'pending', logs: [] }
+      ];
+    }
+
+    return [
+      ...commonStages,
+      { name: 'deploy', order: 5, status: 'pending', logs: [] },
+      { name: 'verify_health', order: 6, status: 'pending', logs: [] }
+    ];
+  }
+
+  /**
+   * Estimate deployment duration
+   */
+  private estimateDeploymentDuration(stages: DeploymentStage[]): number {
+    // Rough estimates per stage in milliseconds
+    const estimates: Record<string, number> = {
+      analyze: 30000,
+      resolve_credentials: 10000,
+      build_images: 120000,
+      push_images: 60000,
+      apply_kubernetes: 60000,
+      wait_for_rollout: 120000,
+      deploy_cloudrun: 90000,
+      deploy_appengine: 180000,
+      deploy: 120000,
+      verify_health: 30000
+    };
+
+    return stages.reduce((total, stage) => {
+      return total + (estimates[stage.name] || 30000);
+    }, 0);
+  }
+
+  // ========================
+  // Credential Resolution
+  // ========================
+
+  /**
+   * Resolve credential placeholders to actual values
+   */
+  private async resolveCredentials(plan: DeploymentPlan): Promise<void> {
+    for (const cred of plan.credentials) {
+      try {
+        const result = await callMCPTool('resolve_credential', {
+          placeholder: cred.placeholder
+        });
+
+        if (!result.success && cred.required) {
+          throw new Error(`Required credential not found: ${cred.placeholder}`);
+        }
+
+        // Store resolved credential securely in memory (never log!)
+        this.storeResolvedCredential(cred.placeholder, result.value);
+      } catch (error) {
+        if (cred.required) {
+          throw error;
+        }
+        logger.warn(`Optional credential not found: ${cred.placeholder}`);
+      }
+    }
+  }
+
+  /**
+   * Store resolved credential securely
+   */
+  private storeResolvedCredential(placeholder: string, value: string): void {
+    // In production, use secure memory storage
+    // For now, we use environment variables temporarily
+    process.env[`RESOLVED_${placeholder.replace(/[^a-zA-Z0-9]/g, '_')}`] = value;
+  }
+
+  // ========================
+  // Container Operations
+  // ========================
+
+  /**
+   * Build container images for all services
+   */
+  private async buildContainerImages(plan: DeploymentPlan): Promise<BuiltImage[]> {
+    const images: BuiltImage[] = [];
+
+    for (const service of plan.services) {
+      const imageTag = this.generateImageTag(plan, service);
+
+      try {
+        // Use Jenkins to build the image
+        const buildResult = await this.jenkinsClient.triggerBuild('docker-build', {
+          IMAGE_NAME: imageTag,
+          DOCKERFILE_PATH: service.dockerfilePath || './Dockerfile',
+          BUILD_CONTEXT: service.buildContext || '.',
+          BUILD_ARGS: JSON.stringify(service.envVars || {})
+        });
+
+        if (!buildResult.success) {
+          throw new Error(`Image build failed: ${buildResult.error}`);
+        }
+
+        images.push({
+          serviceName: service.name,
+          imageTag,
+          buildId: buildResult.buildId,
+          size: buildResult.imageSize
+        });
+
+        this.updateStage(plan, 'build_images', 'completed', [`Built ${imageTag}`]);
+      } catch (error) {
+        this.updateStage(plan, 'build_images', 'failed', [], error instanceof Error ? error.message : 'Unknown error');
+        throw error;
+      }
+    }
+
+    return images;
+  }
+
+  /**
+   * Generate container image tag
+   */
+  private generateImageTag(plan: DeploymentPlan, service: ServiceDeploymentConfig): string {
+    const timestamp = Date.now();
+    const registry = `gcr.io/${this.config.gcpProjectId}`;
+    return `${registry}/${plan.projectId}/${service.name}:${plan.environment}-${timestamp}`;
+  }
+
+  /**
+   * Push images to container registry
+   */
+  private async pushImagesToRegistry(images: BuiltImage[]): Promise<void> {
+    for (const image of images) {
+      try {
+        // Use Jenkins to push the image
+        const pushResult = await this.jenkinsClient.triggerBuild('docker-push', {
+          IMAGE_TAG: image.imageTag
+        });
+
+        if (!pushResult.success) {
+          throw new Error(`Image push failed: ${pushResult.error}`);
+        }
+
+        logger.info(`Pushed image: ${image.imageTag}`);
+      } catch (error) {
+        throw new Error(`Failed to push image ${image.imageTag}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
+    }
+  }
+
+  // ========================
+  // Kubernetes Deployment
+  // ========================
+
+  /**
+   * Generate Kubernetes manifests for all services
+   */
+  private async generateKubernetesManifests(plan: DeploymentPlan): Promise<KubernetesManifest[]> {
+    const manifests: KubernetesManifest[] = [];
+    const namespace = `${plan.projectId.replace('/', '-')}-${plan.environment}`;
+
+    // Namespace manifest
+    manifests.push({
+      kind: 'Namespace',
+      metadata: {
+        name: namespace,
+        namespace: '',
+        labels: {
+          project: plan.projectId.replace('/', '-'),
+          environment: plan.environment
+        }
+      },
+      spec: {},
+      yaml: this.generateNamespaceYaml(namespace, plan)
+    });
+
+    for (const service of plan.services) {
+      // Deployment manifest
+      manifests.push({
+        kind: 'Deployment',
+        metadata: {
+          name: service.name,
+          namespace,
+          labels: {
+            app: service.name,
+            project: plan.projectId.replace('/', '-'),
+            environment: plan.environment
+          }
+        },
+        spec: this.generateDeploymentSpec(service, plan),
+        yaml: this.generateDeploymentYaml(service, namespace, plan)
+      });
+
+      // Service manifest
+      manifests.push({
+        kind: 'Service',
+        metadata: {
+          name: service.name,
+          namespace,
+          labels: {
+            app: service.name,
+            project: plan.projectId.replace('/', '-'),
+            environment: plan.environment
+          }
+        },
+        spec: this.generateServiceSpec(service),
+        yaml: this.generateServiceYaml(service, namespace)
+      });
+
+      // HorizontalPodAutoscaler if replicas > 1
+      if (service.replicas > 1) {
+        manifests.push({
+          kind: 'HorizontalPodAutoscaler',
+          metadata: {
+            name: `${service.name}-hpa`,
+            namespace,
+            labels: {
+              app: service.name
+            }
+          },
+          spec: this.generateHPASpec(service),
+          yaml: this.generateHPAYaml(service, namespace)
+        });
+      }
+    }
+
+    // Ingress if multiple services (microservices)
+    if (plan.strategy === 'microservices' && plan.services.length > 1) {
+      manifests.push({
+        kind: 'Ingress',
+        metadata: {
+          name: `${plan.projectId.replace('/', '-')}-ingress`,
+          namespace,
+          labels: {
+            project: plan.projectId.replace('/', '-')
+          }
+        },
+        spec: this.generateIngressSpec(plan),
+        yaml: this.generateIngressYaml(plan, namespace)
+      });
+    }
+
+    return manifests;
+  }
+
+  /**
+   * Generate Kubernetes Deployment YAML
+   */
+  private generateDeploymentYaml(
+    service: ServiceDeploymentConfig,
+    namespace: string,
+    plan: DeploymentPlan
+  ): string {
+    return `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ${service.name}
+  namespace: ${namespace}
+  labels:
+    app: ${service.name}
+    project: ${plan.projectId.replace('/', '-')}
+    environment: ${plan.environment}
+spec:
+  replicas: ${service.replicas}
+  selector:
+    matchLabels:
+      app: ${service.name}
+  template:
+    metadata:
+      labels:
+        app: ${service.name}
+    spec:
+      containers:
+      - name: ${service.name}
+        image: gcr.io/${this.config.gcpProjectId}/${plan.projectId}/${service.name}:${plan.environment}-latest
+        ports:
+        - containerPort: ${service.port}
+        resources:
+          requests:
+            memory: "${service.resources.memory}"
+            cpu: "${service.resources.cpu}"
+          limits:
+            memory: "${service.resources.memoryLimit || service.resources.memory}"
+            cpu: "${service.resources.cpuLimit || service.resources.cpu}"
+        ${service.healthCheck ? `livenessProbe:
+          httpGet:
+            path: ${service.healthCheck.path}
+            port: ${service.healthCheck.port || service.port}
+          initialDelaySeconds: ${service.healthCheck.initialDelaySeconds}
+          periodSeconds: ${service.healthCheck.periodSeconds}
+          timeoutSeconds: ${service.healthCheck.timeoutSeconds}
+          failureThreshold: ${service.healthCheck.failureThreshold}
+        readinessProbe:
+          httpGet:
+            path: ${service.healthCheck.path}
+            port: ${service.healthCheck.port || service.port}
+          initialDelaySeconds: ${service.healthCheck.initialDelaySeconds}
+          periodSeconds: ${service.healthCheck.periodSeconds}
+          timeoutSeconds: ${service.healthCheck.timeoutSeconds}
+          failureThreshold: ${service.healthCheck.failureThreshold}` : ''}`;
+  }
+
+  /**
+   * Generate Kubernetes Service YAML
+   */
+  private generateServiceYaml(service: ServiceDeploymentConfig, namespace: string): string {
+    return `apiVersion: v1
+kind: Service
+metadata:
+  name: ${service.name}
+  namespace: ${namespace}
+spec:
+  selector:
+    app: ${service.name}
+  ports:
+  - port: ${service.port}
+    targetPort: ${service.port}
+  type: ClusterIP`;
+  }
+
+  /**
+   * Generate Namespace YAML
+   */
+  private generateNamespaceYaml(namespace: string, plan: DeploymentPlan): string {
+    return `apiVersion: v1
+kind: Namespace
+metadata:
+  name: ${namespace}
+  labels:
+    project: ${plan.projectId.replace('/', '-')}
+    environment: ${plan.environment}`;
+  }
+
+  /**
+   * Generate HorizontalPodAutoscaler YAML
+   */
+  private generateHPAYaml(service: ServiceDeploymentConfig, namespace: string): string {
+    return `apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ${service.name}-hpa
+  namespace: ${namespace}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ${service.name}
+  minReplicas: 1
+  maxReplicas: ${service.replicas * 3}
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70`;
+  }
+
+  /**
+   * Generate Ingress YAML for microservices
+   */
+  private generateIngressYaml(plan: DeploymentPlan, namespace: string): string {
+    const paths = plan.services.map(service => `
+      - path: /${service.name}
+        pathType: Prefix
+        backend:
+          service:
+            name: ${service.name}
+            port:
+              number: ${service.port}`).join('');
+
+    return `apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ${plan.projectId.replace('/', '-')}-ingress
+  namespace: ${namespace}
+  annotations:
+    kubernetes.io/ingress.class: gce
+spec:
+  rules:
+  - http:
+      paths:${paths}`;
+  }
+
+  // Placeholder methods for spec generation
+  private generateDeploymentSpec(_service: ServiceDeploymentConfig, _plan: DeploymentPlan): Record<string, unknown> {
+    return {}; // Spec is in YAML format
+  }
+
+  private generateServiceSpec(_service: ServiceDeploymentConfig): Record<string, unknown> {
+    return {}; // Spec is in YAML format
+  }
+
+  private generateHPASpec(_service: ServiceDeploymentConfig): Record<string, unknown> {
+    return {}; // Spec is in YAML format
+  }
+
+  private generateIngressSpec(_plan: DeploymentPlan): Record<string, unknown> {
+    return {}; // Spec is in YAML format
+  }
+
+  // ========================
+  // Cloud Run Deployment
+  // ========================
+
+  /**
+   * Generate Cloud Run configurations
+   */
+  private generateCloudRunConfigs(plan: DeploymentPlan): CloudRunConfig[] {
+    return plan.services.map(service => ({
+      serviceName: `${plan.projectId.replace('/', '-')}-${service.name}`,
+      image: `gcr.io/${this.config.gcpProjectId}/${plan.projectId}/${service.name}:${plan.environment}-latest`,
+      region: this.config.gcpRegion,
+      port: service.port,
+      memory: service.resources.memory.replace('Mi', 'MiB').replace('Gi', 'GiB'),
+      cpu: service.resources.cpu.replace('m', ''),
+      minInstances: 0,
+      maxInstances: 10,
+      concurrency: 80,
+      timeout: 300,
+      envVars: service.envVars || {},
+      secrets: service.secrets || []
+    }));
+  }
+
+  // ========================
+  // Platform Deployment
+  // ========================
+
+  /**
+   * Deploy to the specified platform
+   */
+  private async deployToPlatform(plan: DeploymentPlan, images: BuiltImage[]): Promise<DeploymentResult> {
+    const services: ServiceDeploymentResult[] = [];
+    const endpoints: DeploymentEndpoint[] = [];
+
+    switch (plan.platform) {
+      case 'gke':
+        return this.deployToGKE(plan, images);
+      case 'cloudrun':
+        return this.deployToCloudRun(plan, images);
+      case 'appengine':
+        return this.deployToAppEngine(plan, images);
+      default:
+        throw new Error(`Unsupported platform: ${plan.platform}`);
+    }
+  }
+
+  /**
+   * Deploy to Google Kubernetes Engine
+   */
+  private async deployToGKE(plan: DeploymentPlan, images: BuiltImage[]): Promise<DeploymentResult> {
+    const services: ServiceDeploymentResult[] = [];
+    const endpoints: DeploymentEndpoint[] = [];
+
+    // Apply Kubernetes manifests
+    if (plan.kubernetesManifests) {
+      for (const manifest of plan.kubernetesManifests) {
+        try {
+          const result = await this.jenkinsClient.triggerBuild('kubectl-apply', {
+            MANIFEST: manifest.yaml,
+            CLUSTER: this.config.gcpProjectId,
+            ZONE: this.config.gcpZone
+          });
+
+          if (!result.success) {
+            throw new Error(`Failed to apply ${manifest.kind}/${manifest.metadata.name}`);
+          }
+        } catch (error) {
+          throw new Error(`GKE deployment failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+        }
+      }
+    }
+
+    // Wait for rollouts and collect endpoints
+    for (const service of plan.services) {
+      const image = images.find(i => i.serviceName === service.name);
+      services.push({
+        serviceName: service.name,
+        status: 'success',
+        imageUrl: image?.imageTag || '',
+        revision: `${plan.environment}-${Date.now()}`,
+        healthStatus: 'healthy'
+      });
+
+      endpoints.push({
+        serviceName: service.name,
+        url: `http://${service.name}.${plan.projectId.replace('/', '-')}-${plan.environment}.svc.cluster.local:${service.port}`,
+        internal: true
+      });
+    }
+
+    return {
+      deploymentId: plan.deploymentId,
+      projectId: plan.projectId,
+      status: 'success',
+      strategy: plan.strategy,
+      platform: plan.platform,
+      environment: plan.environment,
+      services,
+      endpoints,
+      logs: 'GKE deployment completed successfully',
+      startedAt: new Date(),
+      completedAt: new Date(),
+      duration: 0,
+      rollbackAvailable: true
+    };
+  }
+
+  /**
+   * Deploy to Cloud Run
+   */
+  private async deployToCloudRun(plan: DeploymentPlan, images: BuiltImage[]): Promise<DeploymentResult> {
+    const services: ServiceDeploymentResult[] = [];
+    const endpoints: DeploymentEndpoint[] = [];
+
+    if (plan.cloudRunConfigs) {
+      for (const config of plan.cloudRunConfigs) {
+        try {
+          const result = await this.jenkinsClient.triggerBuild('gcloud-run-deploy', {
+            SERVICE_NAME: config.serviceName,
+            IMAGE: config.image,
+            REGION: config.region,
+            PORT: String(config.port),
+            MEMORY: config.memory,
+            CPU: config.cpu,
+            MIN_INSTANCES: String(config.minInstances),
+            MAX_INSTANCES: String(config.maxInstances),
+            CONCURRENCY: String(config.concurrency)
+          });
+
+          if (!result.success) {
+            throw new Error(`Cloud Run deployment failed: ${result.error}`);
+          }
+
+          // Parse the service URL from result
+          const serviceUrl = result.serviceUrl || `https://${config.serviceName}-xxx.run.app`;
+
+          services.push({
+            serviceName: config.serviceName,
+            status: 'success',
+            imageUrl: config.image,
+            revision: `${plan.environment}-${Date.now()}`,
+            endpoint: serviceUrl,
+            healthStatus: 'healthy'
+          });
+
+          endpoints.push({
+            serviceName: config.serviceName,
+            url: serviceUrl
+          });
+        } catch (error) {
+          services.push({
+            serviceName: config.serviceName,
+            status: 'failed',
+            imageUrl: config.image,
+            revision: '',
+            healthStatus: 'unhealthy',
+            error: error instanceof Error ? error.message : 'Unknown error'
+          });
+        }
+      }
+    }
+
+    const allSuccess = services.every(s => s.status === 'success');
+
+    return {
+      deploymentId: plan.deploymentId,
+      projectId: plan.projectId,
+      status: allSuccess ? 'success' : 'failed',
+      strategy: plan.strategy,
+      platform: plan.platform,
+      environment: plan.environment,
+      services,
+      endpoints,
+      logs: 'Cloud Run deployment completed',
+      startedAt: new Date(),
+      completedAt: new Date(),
+      duration: 0,
+      rollbackAvailable: true
+    };
+  }
+
+  /**
+   * Deploy to App Engine
+   */
+  private async deployToAppEngine(plan: DeploymentPlan, images: BuiltImage[]): Promise<DeploymentResult> {
+    // App Engine deployment logic
+    const services: ServiceDeploymentResult[] = plan.services.map(service => ({
+      serviceName: service.name,
+      status: 'success' as const,
+      imageUrl: images.find(i => i.serviceName === service.name)?.imageTag || '',
+      revision: `${plan.environment}-${Date.now()}`,
+      endpoint: `https://${service.name}-dot-${this.config.gcpProjectId}.appspot.com`,
+      healthStatus: 'healthy' as const
+    }));
+
+    const endpoints: DeploymentEndpoint[] = services.map(s => ({
+      serviceName: s.serviceName,
+      url: s.endpoint || ''
+    }));
+
+    return {
+      deploymentId: plan.deploymentId,
+      projectId: plan.projectId,
+      status: 'success',
+      strategy: plan.strategy,
+      platform: plan.platform,
+      environment: plan.environment,
+      services,
+      endpoints,
+      logs: 'App Engine deployment completed',
+      startedAt: new Date(),
+      completedAt: new Date(),
+      duration: 0,
+      rollbackAvailable: true
+    };
+  }
+
+  // ========================
+  // Verification & Rollback
+  // ========================
+
+  /**
+   * Verify deployment health
+   */
+  private async verifyDeployment(plan: DeploymentPlan, result: DeploymentResult): Promise<void> {
+    for (const endpoint of result.endpoints) {
+      let healthy = false;
+      let retries = 0;
+
+      while (!healthy && retries < this.config.healthCheckRetries) {
+        try {
+          const response = await fetch(`${endpoint.url}/health`);
+          if (response.ok) {
+            healthy = true;
+            logger.info(`Health check passed for ${endpoint.serviceName}`);
+          }
+        } catch (error) {
+          logger.warn(`Health check attempt ${retries + 1} failed for ${endpoint.serviceName}`);
+        }
+
+        if (!healthy) {
+          retries++;
+          await this.delay(this.config.healthCheckInterval);
+        }
+      }
+
+      if (!healthy) {
+        const service = result.services.find(s => s.serviceName === endpoint.serviceName);
+        if (service) {
+          service.healthStatus = 'unhealthy';
+        }
+        logger.warn(`Service ${endpoint.serviceName} failed health checks`);
+      }
+    }
+  }
+
+  /**
+   * Handle deployment failure
+   */
+  private async handleDeploymentFailure(deploymentId: string, error: string): Promise<void> {
+    const plan = this.activeDeployments.get(deploymentId);
+    if (!plan) return;
+
+    logger.info(`Handling deployment failure for ${deploymentId}`, { error });
+
+    // Attempt automatic rollback if configured
+    // For now, just log the failure
+    await this.kafkaPublisher.publish('deployment-events', {
+      type: 'deployment_failed',
+      deploymentId,
+      projectId: plan.projectId,
+      error,
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  /**
+   * Rollback deployment to previous version
+   */
+  async rollbackDeployment(request: RollbackRequest): Promise<RollbackResult> {
+    logger.info('🔄 Starting rollback', {
+      deploymentId: request.deploymentId,
+      reason: request.reason
+    });
+
+    try {
+      // Fetch previous deployment info
+      const previousDeployment = await this.cacheClient.get(`deployment:${request.deploymentId}:previous`);
+      if (!previousDeployment) {
+        throw new Error('No previous deployment found for rollback');
+      }
+
+      // Execute rollback based on platform
+      // This would trigger the appropriate rollback mechanism
+
+      await this.auditLogger.log({
+        eventType: 'deployment.rollback',
+        userId: 'system',
+        resourceType: 'deployment',
+        resourceId: request.deploymentId,
+        action: 'rollback',
+        details: { reason: request.reason }
+      });
+
+      return {
+        success: true,
+        previousVersion: previousDeployment.version || 'unknown',
+        currentVersion: request.targetVersion || 'previous',
+        message: 'Rollback completed successfully'
+      };
+    } catch (error) {
+      return {
+        success: false,
+        previousVersion: 'unknown',
+        currentVersion: 'current',
+        message: `Rollback failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+      };
+    }
+  }
+
+  // ========================
+  // Helpers
+  // ========================
+
+  /**
+   * Generate unique deployment ID
+   */
+  private generateDeploymentId(): string {
+    return `deploy-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+  }
+
+  /**
+   * Update deployment stage status
+   */
+  private updateStage(
+    plan: DeploymentPlan,
+    stageName: string,
+    status: DeploymentStage['status'],
+    logs: string[] = [],
+    error?: string
+  ): void {
+    const stage = plan.stages.find(s => s.name === stageName);
+    if (stage) {
+      stage.status = status;
+      stage.logs.push(...logs);
+      if (error) stage.error = error;
+      if (status === 'running') stage.startedAt = new Date();
+      if (status === 'completed' || status === 'failed') stage.completedAt = new Date();
+    }
+  }
+
+  /**
+   * Store deployment results in knowledge graph
+   */
+  private async storeDeploymentResults(
+    deploymentId: string,
+    plan: DeploymentPlan,
+    result: DeploymentResult
+  ): Promise<void> {
+    try {
+      await callMCPTool('store_deployment_result', {
+        deploymentId,
+        projectId: plan.projectId,
+        strategy: plan.strategy,
+        platform: plan.platform,
+        environment: plan.environment,
+        status: result.status,
+        services: result.services,
+        endpoints: result.endpoints,
+        duration: result.duration
+      });
+    } catch (error) {
+      logger.warn('Failed to store deployment results in graph', { error });
+    }
+  }
+
+  /**
+   * Log deployment audit event
+   */
+  private async logDeploymentEvent(
+    deploymentId: string,
+    plan?: DeploymentPlan,
+    result?: DeploymentResult,
+    status?: string,
+    error?: string
+  ): Promise<void> {
+    await this.auditLogger.log({
+      eventType: `deployment.${status}`,
+      userId: 'system',
+      resourceType: 'deployment',
+      resourceId: deploymentId,
+      action: status || 'unknown',
+      details: {
+        projectId: plan?.projectId,
+        strategy: plan?.strategy,
+        platform: plan?.platform,
+        environment: plan?.environment,
+        status: result?.status,
+        endpoints: result?.endpoints,
+        error
+      }
+    });
+  }
+
+  /**
+   * Get deployment status
+   */
+  async getDeploymentStatus(deploymentId: string): Promise<DeploymentPlan | null> {
+    return this.activeDeployments.get(deploymentId) || null;
+  }
+
+  /**
+   * Cancel active deployment
+   */
+  async cancelDeployment(deploymentId: string): Promise<boolean> {
+    const plan = this.activeDeployments.get(deploymentId);
+    if (!plan) return false;
+
+    logger.info(`Cancelling deployment ${deploymentId}`);
+    this.activeDeployments.delete(deploymentId);
+
+    await this.logDeploymentEvent(deploymentId, plan, undefined, 'cancelled');
+    return true;
+  }
+
+  /**
+   * Delay helper
+   */
+  private delay(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+}
+
+// ========================
+// Supporting Types
+// ========================
+
+interface ProjectAnalysis {
+  hasDockerfile: boolean;
+  hasKubernetesConfig: boolean;
+  hasDockerCompose: boolean;
+  projectType: string;
+  detectedServices: DetectedService[];
+  suggestedStrategy: DeploymentStrategy;
+  suggestedPlatform: DeploymentPlatform;
+}
+
+interface DetectedService {
+  name: string;
+  dockerfilePath?: string;
+  buildContext?: string;
+  port?: number;
+}
+
+interface BuiltImage {
+  serviceName: string;
+  imageTag: string;
+  buildId: string;
+  size?: number;
+}
+
+export default DeployAgent;

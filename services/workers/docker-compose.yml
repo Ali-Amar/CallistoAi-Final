@@ -1,0 +1,211 @@
+version: '3.8'
+
+services:
+  # Zookeeper for Kafka
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    hostname: zookeeper
+    container_name: callisto-zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - callisto-network
+
+  # Kafka
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    hostname: kafka
+    container_name: callisto-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+      # Disable Confluent metrics to avoid class not found error
+      CONFLUENT_METRICS_ENABLE: 'false'
+    networks:
+      - callisto-network
+
+  # Redis
+  redis:
+    image: redis:7-alpine
+    hostname: redis
+    container_name: callisto-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    networks:
+      - callisto-network
+
+  # Neo4j Graph Database
+  neo4j:
+    image: neo4j:5.15-community
+    hostname: neo4j
+    container_name: callisto-neo4j
+    ports:
+      - "7474:7474"  # HTTP
+      - "7687:7687"  # Bolt
+    environment:
+      - NEO4J_AUTH=neo4j/callistoai123
+      - NEO4J_PLUGINS=["apoc"]
+      - NEO4J_apoc_export_file_enabled=true
+      - NEO4J_apoc_import_file_enabled=true
+      - NEO4J_apoc_import_file_use__neo4j__config=true
+      - NEO4J_dbms_security_procedures_unrestricted=apoc.*
+      - NEO4J_dbms_memory_pagecache_size=512M
+      - NEO4J_dbms_memory_heap_max__size=1G
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+      - neo4j-import:/var/lib/neo4j/import
+      - neo4j-plugins:/plugins
+      - ./neo4j-init:/neo4j-init:ro
+      - ../../neo4j-init/cypher-init.cypher:/var/lib/neo4j/import/init.cypher
+      - ../../neo4j-init/graph-data.json:/var/lib/neo4j/import/graph-data.json
+    networks:
+      - callisto-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    entrypoint: /bin/bash
+    command: >
+      -c "
+      /startup/docker-entrypoint.sh neo4j &
+      NEO4J_PID=$$!;
+      sleep 45;
+      if [ -f /neo4j-init/init.sh ]; then
+        chmod +x /neo4j-init/init.sh;
+        /neo4j-init/init.sh;
+      fi;
+      wait $$NEO4J_PID
+      "
+
+  # Jenkins
+  jenkins:
+    image: jenkins/jenkins:lts-jdk17
+    hostname: jenkins
+    container_name: callisto-jenkins
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      JAVA_OPTS: >
+        -Djenkins.install.runSetupWizard=false
+        -Dhudson.security.csrf.GlobalCrumbIssuerConfiguration.DISABLE_CSRF_PROTECTION=true
+    networks:
+      - callisto-network
+
+  # CallistoAI Workers (build this first)
+  callisto-workers:
+    build: .
+    container_name: callisto-workers
+    depends_on:
+      kafka:
+        condition: service_started
+      redis:
+        condition: service_started
+      neo4j:
+        condition: service_healthy
+      jenkins:
+        condition: service_started
+    environment:
+      JENKINS_URL: http://jenkins:8080
+      JENKINS_USERNAME: admin
+      JENKINS_API_TOKEN: ${JENKINS_API_TOKEN:-change-me}
+      KAFKA_BROKERS: kafka:29092
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      LOG_LEVEL: info
+      ENABLE_HEALTH_ENDPOINT: 'true'
+      HEALTH_PORT: 3001
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - callisto-network
+    restart: unless-stopped
+
+  # CallistoAI MCP Server
+  mcp-server:
+    build: ../mcp-server
+    container_name: callisto-mcp-server
+    depends_on:
+      jenkins:
+        condition: service_started
+      neo4j:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      redis:
+        condition: service_started
+    environment:
+      MCP_SERVER_PORT: 3002
+      MCP_SERVER_HOST: 0.0.0.0
+      NODE_ENV: development
+      JENKINS_URL: http://jenkins:8080
+      JENKINS_USERNAME: admin
+      JENKINS_API_TOKEN: ${JENKINS_API_TOKEN:-change-me}
+      JENKINS_TIMEOUT: 30000
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USERNAME: neo4j
+      NEO4J_PASSWORD: callistoai123
+      NEO4J_DATABASE: neo4j
+      KAFKA_BROKERS: kafka:29092
+      KAFKA_CLIENT_ID: callisto-mcp-server
+      KAFKA_BUILD_TASK_TOPIC: build_task
+      KAFKA_BUILD_EVENT_TOPIC: build_events
+      KAFKA_TEST_TASK_TOPIC: test_task
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_DB: 0
+      LOG_LEVEL: info
+    ports:
+      - "3002:3002"
+    volumes:
+      - ./logs/mcp:/app/logs
+    networks:
+      - callisto-network
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "console.log('healthy')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  kafka-data:
+  redis-data:
+  neo4j-data:
+  neo4j-logs:
+  neo4j-import:
+  neo4j-plugins:
+  jenkins-data:
+
+networks:
+  callisto-network:
+    driver: bridge

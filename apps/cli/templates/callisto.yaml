@@ -1,0 +1,221 @@
+# CallistoAI Pipeline Configuration
+# This file defines your project's CI/CD pipeline and deployment settings
+# Documentation: https://callistoai.dev/docs/config
+
+version: "1.0"
+name: my-project
+description: My CallistoAI managed project
+
+# Repository Configuration
+repository:
+  url: https://github.com/username/my-project
+  defaultBranch: main
+
+# Environment Definitions
+# Define different deployment environments with their specific configurations
+environments:
+  development:
+    name: development
+    platform: cloudrun      # cloudrun, gke, appengine, compute
+    region: us-central1
+    project: my-gcp-project-dev
+    resources:
+      cpu: "1"
+      memory: 512Mi
+    env:
+      NODE_ENV: development
+      LOG_LEVEL: debug
+
+  staging:
+    name: staging
+    platform: cloudrun
+    region: us-central1
+    project: my-gcp-project-staging
+    resources:
+      cpu: "2"
+      memory: 1Gi
+    autoScale:
+      minInstances: 1
+      maxInstances: 5
+      targetCpuUtilization: 70
+    env:
+      NODE_ENV: staging
+      LOG_LEVEL: info
+
+  production:
+    name: production
+    platform: gke           # Use GKE for production
+    region: us-central1
+    project: my-gcp-project-prod
+    resources:
+      cpu: "4"
+      memory: 4Gi
+    autoScale:
+      minInstances: 3
+      maxInstances: 20
+      targetCpuUtilization: 60
+      targetMemoryUtilization: 70
+    secrets:
+      - DATABASE_URL
+      - API_SECRET_KEY
+      - REDIS_PASSWORD
+    env:
+      NODE_ENV: production
+      LOG_LEVEL: warn
+
+# Pipeline Stages
+# Define the CI/CD stages that run for each deployment
+pipeline:
+  stages:
+    # Build stage - compiles and creates container images
+    - name: build
+      type: build
+      enabled: true
+      config:
+        dockerfile: ./Dockerfile
+        context: .
+        buildArgs:
+          NODE_VERSION: "20"
+        cache: true
+
+    # Unit tests - run fast unit tests
+    - name: unit-tests
+      type: test
+      dependsOn:
+        - build
+      config:
+        testTypes:
+          - unit
+        coverage: true
+        coverageThreshold: 80
+        parallel: true
+
+    # Integration tests - test service interactions
+    - name: integration-tests
+      type: test
+      dependsOn:
+        - unit-tests
+      config:
+        testTypes:
+          - integration
+        coverage: false
+        timeout: 600
+
+    # Security scan - check for vulnerabilities
+    - name: security-scan
+      type: custom
+      dependsOn:
+        - build
+      enabled: true
+      config:
+        command: npm audit --audit-level=high
+        failOnVulnerability: true
+
+    # Deploy stage - deploy to target environment
+    - name: deploy
+      type: deploy
+      dependsOn:
+        - integration-tests
+        - security-scan
+      onFailure: rollback
+
+  # Pipeline configuration
+  timeout: 3600              # Max pipeline duration in seconds
+  parallel: false            # Run independent stages in parallel
+  retryPolicy:
+    maxRetries: 3
+    retryDelay: 30
+    exponentialBackoff: true
+
+# Deployment Configuration
+deploy:
+  # Deployment strategy: monolith or microservices
+  strategy: microservices
+
+  # Service definitions (for microservices strategy)
+  services:
+    - name: api
+      path: ./api
+      dockerfile: ./api/Dockerfile
+      port: 3000
+      replicas: 2
+      dependencies:
+        - redis
+        - postgres
+
+    - name: web
+      path: ./ui
+      dockerfile: ./ui/Dockerfile
+      port: 8080
+      replicas: 2
+
+    - name: workers
+      path: ./workers
+      dockerfile: ./workers/Dockerfile
+      replicas: 3
+      dependencies:
+        - kafka
+        - redis
+
+    - name: mcp-server
+      path: ./mcp-server
+      dockerfile: ./mcp-server/Dockerfile
+      port: 3001
+      replicas: 2
+
+  # Health check configuration
+  healthCheck:
+    path: /health
+    port: 8080
+    interval: 30
+    timeout: 10
+    retries: 3
+    startPeriod: 60
+
+  # Rollback configuration
+  rollback:
+    automatic: true          # Auto rollback on failure
+    keepVersions: 5          # Keep N previous versions
+    onFailure: true          # Rollback if health checks fail
+
+  # Deployment strategy options
+  deploymentOptions:
+    blueGreen: false         # Blue-green deployment
+    canary: false            # Canary deployment
+    canaryPercentage: 10     # Traffic % to canary
+    maxSurge: 25%            # Max extra pods during update
+    maxUnavailable: 0        # Max unavailable pods
+
+# Notifications
+# Configure where to send pipeline notifications
+notifications:
+  slack:
+    webhook: ${SLACK_WEBHOOK_URL}
+    channel: "#deployments"
+    onSuccess: true
+    onFailure: true
+    mentionOnFailure:
+      - "@devops"
+
+  email:
+    recipients:
+      - team@example.com
+    onSuccess: false
+    onFailure: true
+
+  webhook:
+    url: https://api.example.com/webhooks/deploy
+    method: POST
+    headers:
+      Authorization: Bearer ${WEBHOOK_TOKEN}
+
+# Secrets Management
+# Define which secrets are required (values stored separately)
+secrets:
+  required:
+    - DATABASE_URL
+    - API_SECRET_KEY
+    - GCP_SERVICE_ACCOUNT
+  optional:
+    - SLACK_WEBHOOK_URL
+    - SENTRY_DSN

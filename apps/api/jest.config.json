@@ -1,0 +1,53 @@
+{
+  "preset": "ts-jest",
+  "testEnvironment": "node",
+  "roots": ["<rootDir>/src", "<rootDir>/../../testing"],
+  "testMatch": ["**/_tests_/**/*.test.ts"],
+  "testPathIgnorePatterns": ["/node_modules/"],
+  "moduleFileExtensions": ["ts", "tsx", "js", "jsx", "json", "node"],
+  "moduleDirectories": ["node_modules", "<rootDir>/node_modules"],
+  "moduleNameMapper": {
+    "^(\\.{1,2}/.*)\\.js$": "$1",
+    "^mime$": "<rootDir>/src/_tests_/shims/mime.cjs",
+    "^@/(.*)$": "<rootDir>/src/$1"
+  },
+  "collectCoverageFrom": [
+    "src/**/*.ts",
+    "!src/**/*.d.ts",
+    "!src/**/*.test.ts",
+    "!src/**/_tests_/**",
+    "!src/config/**",
+    "!src/index.ts",
+    "!src/examples.ts",
+    "!src/init-neo4j.ts",
+    "!src/pipeline.ts",
+    "!src/agents/**"
+  ],
+  "coveragePathIgnorePatterns": ["/node_modules/"],
+  "coverageThreshold": {
+    "global": {
+      "branches": 0,
+      "functions": 0,
+      "lines": 0,
+      "statements": 0
+    }
+  },
+  "maxWorkers": 1,
+  "testTimeout": 30000,
+  "transform": {
+    "^.+\\.tsx?$": ["ts-jest", {
+      "useESM": false,
+      "tsconfig": {
+        "esModuleInterop": true,
+        "allowSyntheticDefaultImports": true,
+        "types": ["node", "jest"],
+        "module": "commonjs",
+        "skipLibCheck": true,
+        "forceConsistentCasingInFileNames": true,
+        "resolveJsonModule": true,
+        "isolatedModules": true
+      }
+    }]
+  },
+  "setupFilesAfterEnv": ["<rootDir>/jest.setup.js"]
+}

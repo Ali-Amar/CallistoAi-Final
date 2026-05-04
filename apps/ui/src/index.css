@@ -1,0 +1,148 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+All colors MUST be HSL.
+*/
+
+@layer base {
+  :root {
+    --background: 210 30% 98%;
+    --foreground: 214 45% 12%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 214 45% 12%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 214 45% 12%;
+
+    --primary: 202 96% 45%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 190 70% 95%;
+    --secondary-foreground: 214 45% 12%;
+
+    --muted: 210 34% 95%;
+    --muted-foreground: 214 16% 40%;
+
+    --accent: 24 96% 53%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --border: 205 80% 88%;
+    --input: 205 80% 92%;
+    --ring: 202 96% 45%;
+
+    --radius: 0.75rem;
+
+    --gradient-primary: linear-gradient(135deg, hsl(202, 96%, 45%), hsl(189, 95%, 42%));
+    --gradient-success: linear-gradient(135deg, hsl(142, 76%, 36%), hsl(156, 78%, 44%));
+    --gradient-cyber: linear-gradient(135deg, hsl(198, 91%, 57%), hsl(24, 96%, 53%));
+    --gradient-light-bg: linear-gradient(165deg, hsl(210, 60%, 98%), hsl(186, 55%, 97%));
+    --gradient-accent: linear-gradient(135deg, hsl(24, 96%, 53%), hsl(202, 96%, 45%));
+    
+    --shadow-lg: 0 10px 30px -10px hsl(202 96% 45% / 0.28);
+    --shadow-glow: 0 0 56px hsl(202 96% 45% / 0.18);
+    --shadow-colored: 0 20px 56px -14px hsl(202 96% 45% / 0.32);
+
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 214 45% 12%;
+    --sidebar-primary: 202 96% 45%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 205 75% 94%;
+    --sidebar-accent-foreground: 214 45% 12%;
+    --sidebar-border: 205 80% 88%;
+    --sidebar-ring: 202 96% 45%;
+  }
+
+  .dark {
+    --background: 214 50% 6%;
+    --foreground: 210 30% 96%;
+
+    --card: 214 44% 9%;
+    --card-foreground: 210 30% 96%;
+
+    --popover: 214 44% 9%;
+    --popover-foreground: 210 30% 96%;
+
+    --primary: 195 95% 56%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 208 30% 18%;
+    --secondary-foreground: 210 30% 96%;
+
+    --muted: 214 30% 13%;
+    --muted-foreground: 210 16% 70%;
+
+    --accent: 24 96% 53%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 210 40% 98%;
+
+    --success: 142 76% 36%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --border: 208 26% 18%;
+    --input: 208 26% 18%;
+    --ring: 195 95% 56%;
+
+    --gradient-primary: linear-gradient(135deg, hsl(195, 95%, 56%), hsl(183, 90%, 40%));
+    --gradient-success: linear-gradient(135deg, hsl(142, 76%, 36%), hsl(156, 78%, 44%));
+    --gradient-cyber: linear-gradient(135deg, hsl(195, 95%, 56%), hsl(24, 96%, 53%));
+
+    --shadow-lg: 0 10px 30px -10px hsl(195 95% 56% / 0.28);
+    --shadow-glow: 0 0 40px hsl(195 95% 56% / 0.22);
+
+    --sidebar-background: 214 44% 9%;
+    --sidebar-foreground: 210 30% 96%;
+    --sidebar-primary: 195 95% 56%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 208 26% 18%;
+    --sidebar-accent-foreground: 210 30% 96%;
+    --sidebar-border: 208 26% 18%;
+    --sidebar-ring: 195 95% 56%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+    background-image:
+      radial-gradient(circle at 10% 20%, hsl(var(--primary) / 0.08), transparent 30%),
+      radial-gradient(circle at 85% 5%, hsl(var(--accent) / 0.1), transparent 26%);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "testEnvironment": "node",
+  "testMatch": ["**/__tests__/**/*.test.js"],
+  "collectCoverageFrom": [
+    "*.js",
+    "!__tests__/**",
+    "!node_modules/**",
+    "!coverage/**",
+    "!Dockerfile"
+  ],
+  "coverageThreshold": {
+    "global": {
+      "branches": 70,
+      "functions": 75,
+      "lines": 75,
+      "statements": 75
+    }
+  },
+  "testTimeout": 10000,
+  "verbose": true,
+  "moduleNameMapper": {
+    "^@/(.*)$": "<rootDir>/$1"
+  },
+  "setupFilesAfterEnv": ["<rootDir>/__tests__/setup.js"]
+}

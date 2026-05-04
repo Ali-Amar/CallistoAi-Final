@@ -1,0 +1,38 @@
+Run an end-to-end pipeline for this GitHub project:
+1) Download the repository.
+2) Analyze the codebase architecture (monolith, modular monolith, microservices, event-driven, serverless-ready).
+3) Recommend the best target architecture for this project and explain why.
+4) Build the project.
+5) Run tests (unit, integration, e2e if available) and summarize results.
+6) Deploy to GCP.
+7) Return final status, URLs, and rollback notes.
+
+Inputs:
+- Repo URL: [REPO_URL]
+- Branch: [BRANCH]
+- Commit/tag (optional): [COMMIT_OR_TAG]
+- Environment: [development|staging|production]
+- Preferred deploy target on GCP: [cloud-run|gke|app-engine]
+- GCP Project ID: [GCP_PROJECT_ID]
+- GCP Region: [GCP_REGION]
+- Artifact Registry URL: [ARTIFACT_REGISTRY_URL]
+- Runtime integration IDs (comma separated, if available): [INTEGRATION_IDS]
+- Architecture/documentation links (comma separated): [ARCH_DOC_URLS]
+- Deployment docs links (comma separated): [DEPLOY_DOC_URLS]
+- Provisioning format preference: [terraform|pulumi|cloudformation|bicep|yaml]
+- Required env vars/secrets names only (no secret values): [ENV_VAR_NAMES]
+
+Decision rules:
+- Detect architecture from actual repo structure and dependencies.
+- If multiple deployment options are valid, choose the best one for reliability, cost, and operational simplicity on GCP.
+- If inputs are incomplete, ask only for missing placeholders and pause.
+- If credentials are missing but docs are provided, generate exact manual deployment steps.
+
+Output format:
+A) Detected architecture
+B) Recommended architecture and rationale
+C) Build summary
+D) Test summary
+E) Deployment summary (target, commands/actions taken, resulting service URL)
+F) Risks and rollback plan
+G) Next actions

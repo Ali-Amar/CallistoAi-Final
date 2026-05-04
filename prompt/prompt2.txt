@@ -1,0 +1,1 @@
+Download [REPO_URL] (branch [BRANCH]), analyze architecture, pick the best architecture, then build, test, and deploy to GCP ([cloud-run|gke|app-engine]) using [GCP_PROJECT_ID] in [GCP_REGION]. Use [INTEGRATION_IDS] or [DEPLOY_DOC_URLS] for deployment guidance. Return detected architecture, chosen architecture with reason, build/test results, deployment URL, and rollback steps.

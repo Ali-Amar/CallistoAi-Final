@@ -1,0 +1,371 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "description": "CallistoAI Graph Instructions Data - Pipeline configurations, error patterns, and resolutions",
+    "createdAt": "2024-01-01T00:00:00Z"
+  },
+  "pipelineInstructions": [
+    {
+      "id": "pipeline:nodejs",
+      "projectType": "nodejs",
+      "language": "javascript",
+      "framework": "express",
+      "description": "Standard Node.js build pipeline with npm",
+      "buildCommand": "npm ci && npm run build",
+      "testCommand": "npm test",
+      "dockerBuild": true,
+      "cacheEnabled": true,
+      "timeout": 600000,
+      "requiredCredentials": ["npm"],
+      "stages": [
+        {"name": "install", "command": "npm ci", "order": 1, "timeout": 180000, "cacheable": true},
+        {"name": "lint", "command": "npm run lint", "order": 2, "timeout": 60000, "optional": true},
+        {"name": "test", "command": "npm test", "order": 3, "timeout": 300000, "coverage": true},
+        {"name": "build", "command": "npm run build", "order": 4, "timeout": 180000},
+        {"name": "docker", "command": "docker build -t ${IMAGE_NAME}:${VERSION} .", "order": 5, "timeout": 300000}
+      ]
+    },
+    {
+      "id": "pipeline:typescript",
+      "projectType": "typescript",
+      "language": "typescript",
+      "framework": "express",
+      "description": "TypeScript build pipeline with type checking",
+      "buildCommand": "npm ci && npm run build",
+      "testCommand": "npm run test",
+      "dockerBuild": true,
+      "cacheEnabled": true,
+      "timeout": 900000,
+      "requiredCredentials": ["npm"],
+      "stages": [
+        {"name": "install", "command": "npm ci", "order": 1, "timeout": 180000, "cacheable": true},
+        {"name": "typecheck", "command": "npm run typecheck", "order": 2, "timeout": 120000, "failFast": true},
+        {"name": "lint", "command": "npm run lint", "order": 3, "timeout": 60000},
+        {"name": "test", "command": "npm run test:coverage", "order": 4, "timeout": 300000, "coverage": true},
+        {"name": "build", "command": "npm run build", "order": 5, "timeout": 180000},
+        {"name": "docker", "command": "docker build -t ${IMAGE_NAME}:${VERSION} .", "order": 6, "timeout": 300000}
+      ]
+    },
+    {
+      "id": "pipeline:python",
+      "projectType": "python",
+      "language": "python",
+      "framework": "flask",
+      "description": "Python build pipeline with pip/poetry",
+      "buildCommand": "pip install -r requirements.txt",
+      "testCommand": "pytest",
+      "dockerBuild": true,
+      "cacheEnabled": true,
+      "timeout": 600000,
+      "requiredCredentials": ["pypi"],
+      "stages": [
+        {"name": "install", "command": "pip install -r requirements.txt", "order": 1, "timeout": 180000, "cacheable": true},
+        {"name": "lint", "command": "flake8 . && pylint src/", "order": 2, "timeout": 60000, "optional": true},
+        {"name": "test", "command": "pytest --cov=src --cov-report=xml", "order": 3, "timeout": 300000, "coverage": true},
+        {"name": "docker", "command": "docker build -t ${IMAGE_NAME}:${VERSION} .", "order": 4, "timeout": 300000}
+      ]
+    },
+    {
+      "id": "pipeline:java",
+      "projectType": "java",
+      "language": "java",
+      "framework": "spring",
+      "description": "Java Maven/Gradle build pipeline",
+      "buildCommand": "mvn clean package -DskipTests",
+      "testCommand": "mvn test",
+      "dockerBuild": true,
+      "cacheEnabled": true,
+      "timeout": 1200000,
+      "requiredCredentials": ["maven"],
+      "stages": [
+        {"name": "compile", "command": "mvn compile", "order": 1, "timeout": 180000, "cacheable": true},
+        {"name": "test", "command": "mvn test", "order": 2, "timeout": 300000, "coverage": true},
+        {"name": "package", "command": "mvn package -DskipTests", "order": 3, "timeout": 180000},
+        {"name": "docker", "command": "docker build -t ${IMAGE_NAME}:${VERSION} .", "order": 4, "timeout": 300000}
+      ]
+    },
+    {
+      "id": "pipeline:go",
+      "projectType": "go",
+      "language": "go",
+      "framework": "gin",
+      "description": "Go build pipeline with modules",
+      "buildCommand": "go build -o app ./...",
+      "testCommand": "go test -v ./...",
+      "dockerBuild": true,
+      "cacheEnabled": true,
+      "timeout": 600000,
+      "requiredCredentials": [],
+      "stages": [
+        {"name": "mod", "command": "go mod download", "order": 1, "timeout": 180000, "cacheable": true},
+        {"name": "lint", "command": "golangci-lint run", "order": 2, "timeout": 60000, "optional": true},
+        {"name": "test", "command": "go test -v -coverprofile=coverage.out ./...", "order": 3, "timeout": 300000, "coverage": true},
+        {"name": "build", "command": "CGO_ENABLED=0 go build -o app ./cmd/...", "order": 4, "timeout": 180000},
+        {"name": "docker", "command": "docker build -t ${IMAGE_NAME}:${VERSION} .", "order": 5, "timeout": 300000}
+      ]
+    },
+    {
+      "id": "pipeline:react",
+      "projectType": "react",
+      "language": "typescript",
+      "framework": "vite",
+      "description": "React/Vite build pipeline for frontend",
+      "buildCommand": "npm ci && npm run build",
+      "testCommand": "npm test",
+      "dockerBuild": true,
+      "cacheEnabled": true,
+      "timeout": 600000,
+      "requiredCredentials": ["npm"],
+      "stages": [
+        {"name": "install", "command": "npm ci", "order": 1, "timeout": 180000, "cacheable": true},
+        {"name": "lint", "command": "npm run lint", "order": 2, "timeout": 60000},
+        {"name": "test", "command": "npm run test:coverage", "order": 3, "timeout": 300000, "coverage": true},
+        {"name": "build", "command": "npm run build", "order": 4, "timeout": 180000},
+        {"name": "docker", "command": "docker build -t ${IMAGE_NAME}:${VERSION} .", "order": 5, "timeout": 300000}
+      ]
+    }
+  ],
+  "projectTypes": [
+    {
+      "id": "projecttype:nodejs",
+      "name": "Node.js",
+      "language": "javascript",
+      "indicators": ["package.json", "node_modules", ".npmrc"],
+      "defaultBuildCommand": "npm ci && npm run build",
+      "defaultTestCommand": "npm test",
+      "defaultDockerBase": "node:20-alpine"
+    },
+    {
+      "id": "projecttype:typescript",
+      "name": "TypeScript",
+      "language": "typescript",
+      "indicators": ["tsconfig.json", "*.ts", "*.tsx"],
+      "defaultBuildCommand": "npm ci && npm run build",
+      "defaultTestCommand": "npm run test",
+      "defaultDockerBase": "node:20-alpine"
+    },
+    {
+      "id": "projecttype:python",
+      "name": "Python",
+      "language": "python",
+      "indicators": ["requirements.txt", "setup.py", "pyproject.toml", "Pipfile"],
+      "defaultBuildCommand": "pip install -r requirements.txt",
+      "defaultTestCommand": "pytest",
+      "defaultDockerBase": "python:3.11-slim"
+    },
+    {
+      "id": "projecttype:java",
+      "name": "Java",
+      "language": "java",
+      "indicators": ["pom.xml", "build.gradle", "*.java"],
+      "defaultBuildCommand": "mvn clean package -DskipTests",
+      "defaultTestCommand": "mvn test",
+      "defaultDockerBase": "eclipse-temurin:17-jdk-alpine"
+    },
+    {
+      "id": "projecttype:go",
+      "name": "Go",
+      "language": "go",
+      "indicators": ["go.mod", "go.sum", "*.go"],
+      "defaultBuildCommand": "go build -o app ./...",
+      "defaultTestCommand": "go test -v ./...",
+      "defaultDockerBase": "golang:1.21-alpine"
+    },
+    {
+      "id": "projecttype:react",
+      "name": "React",
+      "language": "typescript",
+      "indicators": ["vite.config.ts", "src/App.tsx", "src/App.jsx"],
+      "defaultBuildCommand": "npm ci && npm run build",
+      "defaultTestCommand": "npm run test",
+      "defaultDockerBase": "nginx:alpine"
+    },
+    {
+      "id": "projecttype:rust",
+      "name": "Rust",
+      "language": "rust",
+      "indicators": ["Cargo.toml", "Cargo.lock", "*.rs"],
+      "defaultBuildCommand": "cargo build --release",
+      "defaultTestCommand": "cargo test",
+      "defaultDockerBase": "rust:1.75-slim"
+    }
+  ],
+  "errorPatterns": [
+    {
+      "id": "error:npm:module-not-found",
+      "pattern": "Cannot find module",
+      "errorCode": "MODULE_NOT_FOUND",
+      "language": "javascript",
+      "buildTool": "npm",
+      "severity": "high",
+      "resolutions": ["resolution:npm:reinstall-deps"]
+    },
+    {
+      "id": "error:npm:peer-dependency",
+      "pattern": "ERESOLVE unable to resolve dependency tree",
+      "errorCode": "ERESOLVE",
+      "language": "javascript",
+      "buildTool": "npm",
+      "severity": "medium",
+      "resolutions": ["resolution:npm:fix-peer-deps"]
+    },
+    {
+      "id": "error:typescript:type-error",
+      "pattern": "Type .+ is not assignable to type",
+      "errorCode": "TS2322",
+      "language": "typescript",
+      "buildTool": "tsc",
+      "severity": "high",
+      "resolutions": ["resolution:typescript:rebuild"]
+    },
+    {
+      "id": "error:python:module-not-found",
+      "pattern": "ModuleNotFoundError: No module named",
+      "errorCode": "ModuleNotFoundError",
+      "language": "python",
+      "buildTool": "pip",
+      "severity": "high",
+      "resolutions": ["resolution:python:install-module"]
+    },
+    {
+      "id": "error:docker:no-space",
+      "pattern": "no space left on device",
+      "errorCode": "ENOSPC",
+      "language": "dockerfile",
+      "buildTool": "docker",
+      "severity": "high",
+      "resolutions": ["resolution:docker:prune"]
+    },
+    {
+      "id": "error:maven:dependency-resolution",
+      "pattern": "Could not resolve dependencies",
+      "errorCode": "DependencyResolutionException",
+      "language": "java",
+      "buildTool": "maven",
+      "severity": "high",
+      "resolutions": ["resolution:maven:resolve-deps"]
+    },
+    {
+      "id": "error:go:module-not-found",
+      "pattern": "cannot find module providing package",
+      "errorCode": "ModuleNotFound",
+      "language": "go",
+      "buildTool": "go",
+      "severity": "high",
+      "resolutions": ["resolution:go:mod-tidy"]
+    },
+    {
+      "id": "error:nodejs:heap-oom",
+      "pattern": "JavaScript heap out of memory",
+      "errorCode": "HeapOutOfMemory",
+      "language": "javascript",
+      "buildTool": "node",
+      "severity": "critical",
+      "resolutions": ["resolution:nodejs:increase-memory"]
+    }
+  ],
+  "resolutions": [
+    {
+      "id": "resolution:npm:reinstall-deps",
+      "name": "Reinstall Dependencies",
+      "description": "Clear node_modules and reinstall all dependencies",
+      "steps": ["rm -rf node_modules", "rm -f package-lock.json", "npm cache clean --force", "npm install"],
+      "automated": true,
+      "successRate": 0.85
+    },
+    {
+      "id": "resolution:npm:fix-peer-deps",
+      "name": "Fix Peer Dependencies",
+      "description": "Install with legacy peer deps or use force",
+      "steps": ["npm install --legacy-peer-deps"],
+      "automated": true,
+      "successRate": 0.75
+    },
+    {
+      "id": "resolution:typescript:rebuild",
+      "name": "Rebuild TypeScript",
+      "description": "Clean and rebuild TypeScript project",
+      "steps": ["rm -rf dist", "npx tsc --build --clean", "npx tsc"],
+      "automated": true,
+      "successRate": 0.85
+    },
+    {
+      "id": "resolution:python:install-module",
+      "name": "Install Missing Module",
+      "description": "Install the missing Python module",
+      "steps": ["pip install <module-name>"],
+      "automated": true,
+      "successRate": 0.90
+    },
+    {
+      "id": "resolution:docker:prune",
+      "name": "Docker System Prune",
+      "description": "Clean up Docker system resources",
+      "steps": ["docker system prune -af", "docker volume prune -f"],
+      "automated": true,
+      "successRate": 0.90
+    },
+    {
+      "id": "resolution:maven:resolve-deps",
+      "name": "Force Dependency Resolution",
+      "description": "Force update of Maven dependencies",
+      "steps": ["mvn dependency:resolve -U", "mvn dependency:tree"],
+      "automated": true,
+      "successRate": 0.75
+    },
+    {
+      "id": "resolution:go:mod-tidy",
+      "name": "Go Mod Tidy",
+      "description": "Clean up go.mod and go.sum",
+      "steps": ["go mod tidy", "go mod download"],
+      "automated": true,
+      "successRate": 0.85
+    },
+    {
+      "id": "resolution:nodejs:increase-memory",
+      "name": "Increase Node.js Memory",
+      "description": "Increase Node.js heap size",
+      "steps": ["export NODE_OPTIONS='--max-old-space-size=4096'"],
+      "automated": true,
+      "successRate": 0.90
+    }
+  ],
+  "credentialTypes": [
+    {
+      "type": "github",
+      "requiredFields": ["token"],
+      "description": "GitHub personal access token",
+      "placeholder": "${GITHUB_TOKEN}"
+    },
+    {
+      "type": "gitlab",
+      "requiredFields": ["token"],
+      "description": "GitLab personal access token",
+      "placeholder": "${GITLAB_TOKEN}"
+    },
+    {
+      "type": "aws",
+      "requiredFields": ["access_key_id", "secret_access_key"],
+      "description": "AWS credentials",
+      "placeholder": "${AWS_ACCESS_KEY_ID}, ${AWS_SECRET_ACCESS_KEY}"
+    },
+    {
+      "type": "docker",
+      "requiredFields": ["username", "password"],
+      "description": "Docker registry credentials",
+      "placeholder": "${DOCKER_USERNAME}, ${DOCKER_PASSWORD}"
+    },
+    {
+      "type": "npm",
+      "requiredFields": ["token"],
+      "description": "NPM auth token",
+      "placeholder": "${NPM_TOKEN}"
+    },
+    {
+      "type": "jenkins",
+      "requiredFields": ["username", "api_token"],
+      "description": "Jenkins credentials",
+      "placeholder": "${JENKINS_USERNAME}, ${JENKINS_API_TOKEN}"
+    }
+  ]
+}

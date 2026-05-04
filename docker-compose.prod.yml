@@ -1,0 +1,213 @@
+# cat ~/.ssh/github_actions_key.pub >> ~/.ssh/authorized_keys
+# cat ~/.ssh/authorized_keys
+
+version: '3.8'
+
+services:
+  # ============================================
+  # Infrastructure Layer
+  # ============================================
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    container_name: callisto-zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - callisto-network
+    restart: always
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: callisto-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+      CONFLUENT_METRICS_ENABLE: 'false'
+    networks:
+      - callisto-network
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    container_name: callisto-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    networks:
+      - callisto-network
+    restart: always
+
+  neo4j:
+    image: neo4j:5.15-community
+    container_name: callisto-neo4j
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      NEO4J_AUTH: neo4j/callistoai123
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_apoc_export_file_enabled: 'true'
+      NEO4J_apoc_import_file_enabled: 'true'
+      NEO4J_apoc_import_file_use__neo4j__config: 'true'
+      NEO4J_dbms_security_procedures_unrestricted: 'apoc.*'
+      NEO4J_dbms_memory_pagecache_size: 512M
+      NEO4J_dbms_memory_heap_max__size: 1G
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+    networks:
+      - callisto-network
+    restart: always
+
+  jenkins:
+    image: jenkins/jenkins:lts-jdk17
+    container_name: callisto-jenkins
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      JAVA_OPTS: >
+        -Djenkins.install.runSetupWizard=false
+        -Dhudson.security.csrf.GlobalCrumbIssuerConfiguration.DISABLE_CSRF_PROTECTION=true
+    networks:
+      - callisto-network
+    restart: always
+
+  # ============================================
+  # CallistoAI Core Services (Pulled from GAR)
+  # ============================================
+
+  callisto-workers:
+    image: ${GAR_LOCATION}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPOSITORY}/workers:latest
+    container_name: callisto-workers
+    depends_on:
+      - kafka
+      - redis
+      - neo4j
+      - jenkins
+    env_file: .env
+    # Inter-container URLs must use compose service names, not localhost.
+    # These override values from .env (env_file).
+    environment:
+      NEO4J_URI: bolt://neo4j:7687
+      REDIS_HOST: redis
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BROKERS: kafka:29092
+      JENKINS_URL: http://jenkins:8080
+    ports:
+      - "3001:3001"
+    networks:
+      - callisto-network
+    restart: always
+
+  mcp-server:
+    image: ${GAR_LOCATION}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPOSITORY}/mcp-server:latest
+    container_name: callisto-mcp-server
+    depends_on:
+      - jenkins
+      - neo4j
+      - kafka
+      - redis
+    env_file: .env
+    environment:
+      NEO4J_URI: bolt://neo4j:7687
+      REDIS_HOST: redis
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BROKERS: kafka:29092
+      JENKINS_URL: http://jenkins:8080
+    ports:
+      - "3002:3002"
+    networks:
+      - callisto-network
+    restart: always
+
+  api:
+    image: ${GAR_LOCATION}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPOSITORY}/api:latest
+    container_name: callisto-api
+    depends_on:
+      - neo4j
+      - redis
+      - kafka
+      - callisto-workers
+      - mcp-server
+    env_file: .env
+    environment:
+      NEO4J_URI: bolt://neo4j:7687
+      REDIS_HOST: redis
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BROKERS: kafka:29092
+      JENKINS_URL: http://jenkins:8080
+      MCP_SERVER_URL: http://mcp-server:3002
+      MCP_GATEWAY_URL: http://mcp-gateway:3001
+      WORKERS_URL: http://callisto-workers:3001
+    ports:
+      - "3000:3000"
+    networks:
+      - callisto-network
+    restart: always
+
+  mcp-gateway:
+    image: ${GAR_LOCATION}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPOSITORY}/mcp-gateway:latest
+    container_name: mcp-gateway
+    depends_on:
+      - redis
+      - mcp-server
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/1
+      MCP_SERVER_URL: http://mcp-server:3002
+    ports:
+      - "3003:3001"
+    networks:
+      - callisto-network
+    restart: always
+
+  ui:
+    image: ${GAR_LOCATION}-docker.pkg.dev/${GCP_PROJECT_ID}/${REPOSITORY}/ui:latest
+    container_name: callisto-ui
+    depends_on:
+      - api
+    ports:
+      - "80:8070"
+    networks:
+      - callisto-network
+    restart: always
+
+# ============================================
+# Volumes
+# ============================================
+
+volumes:
+  redis-data:
+  neo4j-data:
+  neo4j-logs:
+  jenkins-data:
+
+# ============================================
+# Networks
+# ============================================
+
+networks:
+  callisto-network:
+    driver: bridge

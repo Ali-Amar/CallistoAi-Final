@@ -1,0 +1,46 @@
+{
+  "name": "docker-mcp-gateway",
+  "version": "1.0.0",
+  "description": "HTTP Gateway for Model Context Protocol - Bridges OpenRouter LLM to MCP tools",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "test": "jest --config jest.config.json",
+    "test:watch": "jest --watch --config jest.config.json",
+    "test:coverage": "jest --coverage --config jest.config.json",
+    "test:ci": "jest --ci --coverage --config jest.config.json",
+    "lint": "eslint .",
+    "build": "tsc",
+    "docker:build": "docker build -t docker-mcp-gateway:latest .",
+    "docker:run": "docker run -p 3001:3001 -e NODE_ENV=production docker-mcp-gateway:latest",
+    "docker:compose": "docker-compose up -d",
+    "docker:compose:down": "docker-compose down"
+  },
+  "keywords": [
+    "mcp",
+    "gateway",
+    "http",
+    "api",
+    "model-context-protocol"
+  ],
+  "author": "CallistoAI",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "axios": "^1.6.0",
+    "winston": "^3.11.0",
+    "dotenv": "^16.3.1",
+    "redis": "^4.6.11",
+    "prom-client": "^15.0.0"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^6.3.3",
+    "eslint": "^8.54.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

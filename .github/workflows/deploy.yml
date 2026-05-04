@@ -1,0 +1,114 @@
+name: Deploy Callisto MVP to GCP VM
+
+on:
+  push:
+    branches:
+      - production
+
+env:
+  GAR_LOCATION: us-central1
+  REPOSITORY: ar
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  build-and-push:
+    name: Build & Push Images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_CREDENTIALS }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker Auth for GAR
+        run: gcloud auth configure-docker ${{ env.GAR_LOCATION }}-docker.pkg.dev --quiet
+
+      # Build and push custom services
+      - name: Build and Push API
+        run: |
+          docker build -t ${{ env.GAR_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/api:latest ./apps/api
+          docker push ${{ env.GAR_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/api:latest
+
+      - name: Build and Push UI
+        run: |
+          if [ -d "./apps/ui" ]; then
+            docker build \
+              --build-arg VITE_API_BASE_URL=http://${{ secrets.GCP_VM_IP }}:3000/api \
+              -t ${{ env.GAR_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/ui:latest ./apps/ui
+            docker push ${{ env.GAR_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/ui:latest
+          fi
+
+      - name: Build and Push Workers
+        run: |
+          docker build -t ${{ env.GAR_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/workers:latest ./services/workers
+          docker push ${{ env.GAR_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/workers:latest
+
+      - name: Build and Push MCP Server
+        run: |
+          docker build -t ${{ env.GAR_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/mcp-server:latest ./services/mcp-server
+          docker push ${{ env.GAR_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/mcp-server:latest
+
+      - name: Build and Push MCP Gateway
+        run: |
+          docker build -t ${{ env.GAR_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/mcp-gateway:latest ./services/docker-mcp-gateway
+          docker push ${{ env.GAR_LOCATION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.REPOSITORY }}/mcp-gateway:latest
+
+  deploy-to-vm:
+    name: Deploy to Compute Engine
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    environment: Callisto-GCP-env
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Create Production .env file
+        run: |
+          cat <<EOF > .env
+          ${{ secrets.ENV_FILE }}
+          EOF
+
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Add Known Hosts
+        run: ssh-keyscan -H ${{ secrets.GCP_VM_IP }} >> ~/.ssh/known_hosts
+
+      - name: Copy Compose and Env to VM
+        run: |
+          # First ensure directory exists, then copy
+          ssh ${{ secrets.SSH_USERNAME }}@${{ secrets.GCP_VM_IP }} "mkdir -p ~/callisto"
+          scp docker-compose.prod.yml .env ${{ secrets.SSH_USERNAME }}@${{ secrets.GCP_VM_IP }}:~/callisto/
+
+      - name: Execute Deployment on VM
+        run: |
+          ssh ${{ secrets.SSH_USERNAME }}@${{ secrets.GCP_VM_IP }} "bash -s" << 'EOF'
+            cd ~/callisto
+            
+            # Authenticate VM Docker to Google Artifact Registry
+            echo '${{ secrets.GCP_CREDENTIALS }}' > gcp-key.json
+            gcloud auth activate-service-account --key-file=gcp-key.json
+            gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+            rm gcp-key.json
+            
+            export GCP_PROJECT_ID="${{ secrets.GCP_PROJECT_ID }}"
+            export GAR_LOCATION="us-central1"
+            export REPOSITORY="ar"
+            
+            # Pull the latest images
+            docker compose -f docker-compose.prod.yml pull
+            
+            # Restart services with new images
+            docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            
+            # Clean up old unused images to save disk space
+            docker image prune -f
+          EOF

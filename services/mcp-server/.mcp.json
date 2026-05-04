@@ -1,0 +1,24 @@
+{
+    "mcpServers": {
+        "callisto-mcp-server": {
+            "command": "node",
+            "args": ["dist/index.js"],
+            "cwd": "E:\\CallistoAI-projects\\Callisto-MVP\\mcp-server",
+            "env": {
+                "NODE_ENV": "development",
+                "LOG_LEVEL": "info",
+                "JENKINS_URL": "http://localhost:8080",
+                "JENKINS_USERNAME": "admin",
+                "JENKINS_API_TOKEN": "11ef7831fd5e56dd02f010ac23e5c3f608",
+                "NEO4J_URI": "bolt://localhost:7687",
+                "NEO4J_USERNAME": "neo4j",
+                "NEO4J_PASSWORD": "callistoai123",
+                "NEO4J_DATABASE": "neo4j",
+                "KAFKA_BROKERS": "localhost:9092",
+                "KAFKA_CLIENT_ID": "callisto-mcp-inspector",
+                "REDIS_HOST": "localhost",
+                "REDIS_PORT": "6379"
+            }
+        }
+    }
+}

@@ -1,0 +1,1292 @@
+POST http://localhost:3000/api/agent/service-agents/execute
+Body {
+  "agentId": "documentation-reader-agent",
+  "input": {
+    "docUrl": "https://learn.microsoft.com/en-us/azure/",
+    "provider": "azure",
+    "targetAction": "github-to-azure-deployment",
+    "useDefaultPrompts": false,
+    "prompts": [
+      "Azure DevOps - REST API endpoints for pipeline creation, CI/CD configuration, connecting GitHub repositories, build definitions, and release management",
+      "Azure Resource Manager (ARM) - API endpoints for resource provisioning, deployment groups, templates, and infrastructure state management",
+      "Azure Container Registry - REST API for pushing, pulling, and managing container images from CI/CD pipelines",
+      "Terraform Azure Provider - required endpoints, authentication, resource types for managing Azure infrastructure via IaC",
+      "Bicep template deployment - REST API endpoints for validating and deploying Bicep IaC templates to Azure Resource Groups",
+      "Azure CLI endpoints - REST API underlying the az cli tool for automation script execution",
+      "GitHub Actions Azure integration - how to authenticate GitHub Actions with Azure Service Principal and deploy applications",
+      "Azure Service Principal API - endpoint to create, list, and manage service principals for unattended authentication and automation",
+      "Azure Key Vault API - REST endpoints for storing and retrieving secrets, connection strings, and deployment credentials",
+      "Azure role-based access control (RBAC) - API endpoints for assigning roles (Contributor, Reader, Owner) to service principals and users",
+      "Azure Managed Identity - system-assigned and user-assigned identity APIs for applications running in Azure containers or VMs",
+      "Azure Application Insights - instrumentation key API and endpoint for deployment monitoring and application performance tracking",
+      "Azure App Service - REST API for creating web apps, configuring deployment slots, deployment credentials, and webhook integration",
+      "Azure Container Instances - API endpoints for deploying and managing containerized applications from GitHub container registries",
+      "Azure Kubernetes Service (AKS) - REST API for cluster management, node pools, and Kubernetes dashboard authentication",
+      "Azure SQL Database - API for creating databases, firewall rules, connection strings, and managed identity authentication",
+      "Azure Storage Account - REST API endpoints for blob storage, shared access signatures (SAS), managed identity access, and lifecycle policies",
+      "Azure Cosmos DB - API keys, connection strings, and endpoint URLs for NoSQL database deployment and configuration",
+      "Azure Queue Storage and Service Bus - endpoints for message-based integration and async job processing in CI/CD pipelines",
+      "Azure Functions - HTTP trigger endpoints, deployment packages, identity binding, and environment variable configuration API",
+      "Azure Policy - API for compliance rules, resource tagging, allowed locations, and deployment governance",
+      "Azure Subscription and Resource Groups - API for listing subscriptions, creating resource groups, and managing resource hierarchy",
+      "Azure Monitor and Diagnostics - API endpoints for log collection, metrics, alerts, and deployment health checks",
+      "GitHub Webhook format - REST endpoint format to trigger Azure DevOps pipelines when code is pushed to GitHub repository",
+      "OAuth 2.0 authentication flow - token endpoint, scope requirements, authorization code flow for GitHub and Azure integration",
+      "Service-to-Service authentication - how to use client credentials (client_id, client_secret, tenant_id) for unattended deployments"
+    ]
+  }
+}
+
+Response {
+    "success": true,
+    "agentId": "documentation-reader-agent",
+    "summary": "Documentation Reader ran 26 prompt scenario(s), 26 succeeded, 2 instruction candidates collected",
+    "data": {
+        "provider": "azure",
+        "docUrl": "https://learn.microsoft.com/en-us/azure/",
+        "targetAction": "github-to-azure-deployment",
+        "source": "tavily+openrouter",
+        "prompts": [
+            {
+                "id": "custom-1",
+                "title": "Custom Prompt 1",
+                "query": "Azure DevOps - REST API endpoints for pipeline creation, CI/CD configuration, connecting GitHub repositories, build definitions, and release management",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-2",
+                "title": "Custom Prompt 2",
+                "query": "Azure Resource Manager (ARM) - API endpoints for resource provisioning, deployment groups, templates, and infrastructure state management",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-3",
+                "title": "Custom Prompt 3",
+                "query": "Azure Container Registry - REST API for pushing, pulling, and managing container images from CI/CD pipelines",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-4",
+                "title": "Custom Prompt 4",
+                "query": "Terraform Azure Provider - required endpoints, authentication, resource types for managing Azure infrastructure via IaC",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-5",
+                "title": "Custom Prompt 5",
+                "query": "Bicep template deployment - REST API endpoints for validating and deploying Bicep IaC templates to Azure Resource Groups",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-6",
+                "title": "Custom Prompt 6",
+                "query": "Azure CLI endpoints - REST API underlying the az cli tool for automation script execution",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-7",
+                "title": "Custom Prompt 7",
+                "query": "GitHub Actions Azure integration - how to authenticate GitHub Actions with Azure Service Principal and deploy applications",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-8",
+                "title": "Custom Prompt 8",
+                "query": "Azure Service Principal API - endpoint to create, list, and manage service principals for unattended authentication and automation",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-9",
+                "title": "Custom Prompt 9",
+                "query": "Azure Key Vault API - REST endpoints for storing and retrieving secrets, connection strings, and deployment credentials",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-10",
+                "title": "Custom Prompt 10",
+                "query": "Azure role-based access control (RBAC) - API endpoints for assigning roles (Contributor, Reader, Owner) to service principals and users",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-11",
+                "title": "Custom Prompt 11",
+                "query": "Azure Managed Identity - system-assigned and user-assigned identity APIs for applications running in Azure containers or VMs",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-12",
+                "title": "Custom Prompt 12",
+                "query": "Azure Application Insights - instrumentation key API and endpoint for deployment monitoring and application performance tracking",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-13",
+                "title": "Custom Prompt 13",
+                "query": "Azure App Service - REST API for creating web apps, configuring deployment slots, deployment credentials, and webhook integration",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-14",
+                "title": "Custom Prompt 14",
+                "query": "Azure Container Instances - API endpoints for deploying and managing containerized applications from GitHub container registries",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-15",
+                "title": "Custom Prompt 15",
+                "query": "Azure Kubernetes Service (AKS) - REST API for cluster management, node pools, and Kubernetes dashboard authentication",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-16",
+                "title": "Custom Prompt 16",
+                "query": "Azure SQL Database - API for creating databases, firewall rules, connection strings, and managed identity authentication",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-17",
+                "title": "Custom Prompt 17",
+                "query": "Azure Storage Account - REST API endpoints for blob storage, shared access signatures (SAS), managed identity access, and lifecycle policies",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-18",
+                "title": "Custom Prompt 18",
+                "query": "Azure Cosmos DB - API keys, connection strings, and endpoint URLs for NoSQL database deployment and configuration",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-19",
+                "title": "Custom Prompt 19",
+                "query": "Azure Queue Storage and Service Bus - endpoints for message-based integration and async job processing in CI/CD pipelines",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-20",
+                "title": "Custom Prompt 20",
+                "query": "Azure Functions - HTTP trigger endpoints, deployment packages, identity binding, and environment variable configuration API",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-21",
+                "title": "Custom Prompt 21",
+                "query": "Azure Policy - API for compliance rules, resource tagging, allowed locations, and deployment governance",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-22",
+                "title": "Custom Prompt 22",
+                "query": "Azure Subscription and Resource Groups - API for listing subscriptions, creating resource groups, and managing resource hierarchy",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-23",
+                "title": "Custom Prompt 23",
+                "query": "Azure Monitor and Diagnostics - API endpoints for log collection, metrics, alerts, and deployment health checks",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-24",
+                "title": "Custom Prompt 24",
+                "query": "GitHub Webhook format - REST endpoint format to trigger Azure DevOps pipelines when code is pushed to GitHub repository",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-25",
+                "title": "Custom Prompt 25",
+                "query": "OAuth 2.0 authentication flow - token endpoint, scope requirements, authorization code flow for GitHub and Azure integration",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            },
+            {
+                "id": "custom-26",
+                "title": "Custom Prompt 26",
+                "query": "Service-to-Service authentication - how to use client credentials (client_id, client_secret, tenant_id) for unattended deployments",
+                "targetAction": "github-to-azure-deployment",
+                "requiredHandlers": []
+            }
+        ],
+        "scenarios": [
+            {
+                "promptId": "custom-1",
+                "title": "Custom Prompt 1",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure DevOps - REST API endpoints for pipeline creation, CI/CD configuration, connecting GitHub repositories, build definitions, and release management",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure DevOps REST API endpoints include: /organizations/{organization}/projects/{project}/_apis/build/definitions for build definitions, /organizations/{organization}/projects/{project}/_apis/pipelines for pipeline creation, and /organizations/{organization}/projects/{project}/_apis/release/definitions for release management. Authentication uses Personal Access Tokens. API versioning is essential.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "How to Use Azure DevOps REST API to Automate Pipeline Creation and Management",
+                        "url": "https://oneuptime.com/blog/post/2026-02-16-how-to-use-azure-devops-rest-api-to-automate-pipeline-creation-and-management/view",
+                        "score": 0.8719229
+                    },
+                    {
+                        "title": "Get started with the REST APIs for Azure DevOps - Azure DevOps | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/devops/integrate/how-to/call-rest-api?view=azure-devops",
+                        "score": 0.76427686
+                    },
+                    {
+                        "title": "GitHub - microsoft/azure-devops-go-api: This repository contains Go APIs for interacting with and managing Azure DevOps. · GitHub",
+                        "url": "https://github.com/microsoft/azure-devops-go-api",
+                        "score": 0.7279179
+                    },
+                    {
+                        "title": "Repositories - Create - REST API (Azure DevOps Git) | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/azure/devops/git/repositories/create?view=azure-devops-rest-7.1",
+                        "score": 0.71377134
+                    },
+                    {
+                        "title": "GitHub - mikaelvesavuori/azure-devops-ci-demo: This is a basic demonstration of what is needed to run a Azure DevOps CI build by calling their REST API. We are using Figmagic for this demo, to demonstrate running it in CI. · GitHub",
+                        "url": "https://github.com/mikaelvesavuori/azure-devops-ci-demo",
+                        "score": 0.71305263
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-2",
+                "title": "Custom Prompt 2",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Resource Manager (ARM) - API endpoints for resource provisioning, deployment groups, templates, and infrastructure state management",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure Resource Manager (ARM) API endpoints include: /subscriptions for managing subscriptions, /resourceGroups for resource groups, and /providers/Microsoft.Resources/deployments for deploying resources using ARM templates.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Deploy resources with REST API and template - Azure Resource Manager | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deploy-rest",
+                        "score": 0.74251556
+                    },
+                    {
+                        "title": "An Intricate Look at ARM Templates – Part 1 – Background and History",
+                        "url": "https://www.refactored.pro/blog/2019/8/15/arm-templates-part-1",
+                        "score": 0.735737
+                    },
+                    {
+                        "title": "Azure Resource Management (ARM) | Harness Developer Hub",
+                        "url": "https://developer.harness.io/docs/continuous-delivery/cd-infrastructure/azure-arm-provisioning/",
+                        "score": 0.71185225
+                    },
+                    {
+                        "title": "Quickstart - Create Azure API Management Instance - ARM Template | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/api-management/quickstart-arm-template",
+                        "score": 0.6914979
+                    },
+                    {
+                        "title": "Azure Resource Manager REST API | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/resources/",
+                        "score": 0.6854659
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-3",
+                "title": "Custom Prompt 3",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Container Registry - REST API for pushing, pulling, and managing container images from CI/CD pipelines",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure Container Registry REST API enables pushing, pulling, and managing container images via RESTful operations. Use Docker CLI for basic operations. Azure DevOps pipelines can automate building and pushing images to the registry.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Azure Container Registry REST API reference | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/containerregistry/",
+                        "score": 0.9999912
+                    },
+                    {
+                        "title": "Push & Pull Container Image using Azure Container Registry - Azure Container Registry | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/container-registry/container-registry-get-started-docker-cli",
+                        "score": 0.99994266
+                    },
+                    {
+                        "title": "About Registries, Repositories, Images, and Artifacts - Azure Container Registry | Azure Docs",
+                        "url": "https://docs.azure.cn/en-us/container-registry/container-registry-concepts",
+                        "score": 0.9998511
+                    },
+                    {
+                        "title": "How to Push Docker Images to Azure Container Registry",
+                        "url": "https://oneuptime.com/blog/post/2026-02-08-how-to-push-docker-images-to-azure-container-registry/view",
+                        "score": 0.9997851
+                    },
+                    {
+                        "title": "Use Azure Pipelines to build and push container images to registries - Azure Pipelines | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/devops/pipelines/ecosystems/containers/push-image?view=azure-devops",
+                        "score": 0.9997063
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-4",
+                "title": "Custom Prompt 4",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Terraform Azure Provider - required endpoints, authentication, resource types for managing Azure infrastructure via IaC",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "To manage Azure infrastructure via Terraform, use the AzureRM or AzAPI provider, authenticate with a Service Principal or Managed Identity, and define resources in .tf files.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Mastering Infrastructure as Code (IaC): A Practical Azure Terraform ...",
+                        "url": "https://medium.com/@cortilliusmckinney/mastering-infrastructure-as-code-iac-a-practical-azure-terraform-guide-381289760446",
+                        "score": 0.76002824
+                    },
+                    {
+                        "title": "Overview of Terraform on Azure - What is Terraform? | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/developer/terraform/overview",
+                        "score": 0.7295395
+                    },
+                    {
+                        "title": "Docs overview | hashicorp/azurerm - Terraform Registry",
+                        "url": "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs",
+                        "score": 0.7159213
+                    },
+                    {
+                        "title": "Terraform for Azure: A Beginner's Overview - ControlMonkey",
+                        "url": "https://controlmonkey.io/resource/terraform-azure-beginners-guide/",
+                        "score": 0.6615081
+                    },
+                    {
+                        "title": "Use Terraform as an infrastructure as code tool for Azure Developer CLI | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/use-terraform-for-azd",
+                        "score": 0.65861565
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-5",
+                "title": "Custom Prompt 5",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Bicep template deployment - REST API endpoints for validating and deploying Bicep IaC templates to Azure Resource Groups",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "To deploy Bicep templates, use REST API endpoints: /subscriptions/{subscription-id}/resourceGroups/{resource-group}/providers/Microsoft.Resources/deployments for deployment and /subscriptions/{subscription-id}/resourceGroups/{resource-group}/providers/Microsoft.Resources/deploymentScripts for script deployment. Validate templates using Azure CLI's az deployment group validate command.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Use deployment scripts in Bicep - Azure Resource Manager | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deployment-script-bicep",
+                        "score": 0.9999292
+                    },
+                    {
+                        "title": "Deploy resources with REST API and template - Azure Resource Manager | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deploy-rest",
+                        "score": 0.9999263
+                    },
+                    {
+                        "title": "Create and deploy template specs in Bicep - Azure Resource Manager | Azure Docs",
+                        "url": "https://docs.azure.cn/en-us/azure-resource-manager/bicep/template-specs",
+                        "score": 0.9998977
+                    },
+                    {
+                        "title": "Create and deploy template specs in Bicep - Azure Resource Manager | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/template-specs",
+                        "score": 0.9998952
+                    },
+                    {
+                        "title": "Automate function app resource deployment to Azure | Azure Docs",
+                        "url": "https://docs.azure.cn/en-us/azure-functions/functions-infrastructure-as-code",
+                        "score": 0.99986124
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-6",
+                "title": "Custom Prompt 6",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure CLI endpoints - REST API underlying the az cli tool for automation script execution",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure CLI uses Azure REST API for automation. The `az rest` command allows direct REST API calls. The Azure CLI gets an access token to authenticate REST API requests.",
+                "instructionCount": 0,
+                "sources": [
+                    {
+                        "title": "Automation REST API | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/automation/",
+                        "score": 0.6643884
+                    },
+                    {
+                        "title": "Native Azure REST API calls now available in Azure CLI 2.0.67+",
+                        "url": "https://codeisahighway.com/native-azure-rest-api-calls-now-available-in-azure-cli-2-0-67/",
+                        "score": 0.6257817
+                    },
+                    {
+                        "title": "Does the Azure CLI use the Azure Rest API - Stack Overflow",
+                        "url": "https://stackoverflow.com/questions/49291889/does-the-azure-cli-use-the-azure-rest-api",
+                        "score": 0.6021791
+                    },
+                    {
+                        "title": "Endpoints used when installing the Azure CLI | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/cli/azure/azure-cli-endpoints?view=azure-cli-latest",
+                        "score": 0.5769478
+                    },
+                    {
+                        "title": "Azure CLI",
+                        "url": "https://www.codemag.com/Article/2001021/Azure-CLI",
+                        "score": 0.5660431
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-7",
+                "title": "Custom Prompt 7",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "GitHub Actions Azure integration - how to authenticate GitHub Actions with Azure Service Principal and deploy applications",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "To authenticate GitHub Actions with Azure, create a Service Principal, add its credentials as GitHub secrets, and use the `azure/login@v2` action in workflows. For deployments, use the `azure/webapps-deploy@v3` action referencing the Service Principal credentials.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "GitHub Actions authentication methods for Azure - DEV Community",
+                        "url": "https://dev.to/pwd9000/bk-1iij",
+                        "score": 0.9999882
+                    },
+                    {
+                        "title": "Automating Deployments with GitHub Actions and Azure App Service - DEV Community",
+                        "url": "https://dev.to/fabrcio_marcondessantos/automating-deployments-with-github-actions-and-azure-app-service-23e5",
+                        "score": 0.99997985
+                    },
+                    {
+                        "title": "azure-docs/articles/app-service/includes/deploy-github-actions/deploy-github-actions-service-principal.md at main · MicrosoftDocs/azure-docs · GitHub",
+                        "url": "https://github.com/MicrosoftDocs/azure-docs/blob/main/articles/app-service/includes/deploy-github-actions/deploy-github-actions-service-principal.md",
+                        "score": 0.9999751
+                    },
+                    {
+                        "title": "Deploy by Using GitHub Actions - Azure App Service | Azure Docs",
+                        "url": "https://docs.azure.cn/en-us/app-service/deploy-github-actions",
+                        "score": 0.99997294
+                    },
+                    {
+                        "title": "How to Connect GitHub Actions to Azure",
+                        "url": "https://oneuptime.com/blog/post/2026-02-16-how-to-connect-github-actions-to-azure-using-oidc-for-passwordless-authentication/view",
+                        "score": 0.99996996
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-8",
+                "title": "Custom Prompt 8",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Service Principal API - endpoint to create, list, and manage service principals for unattended authentication and automation",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure Service Principals enable automated processes to authenticate without user interaction. They use app IDs and secrets or certificates. Use Azure CLI or PowerShell to create and manage them.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Azure MFA Enforcement and Service Principal Migration - DEV Community",
+                        "url": "https://dev.to/suvankit/azure-mfa-enforcement-and-service-principal-migration-5caa",
+                        "score": 0.9997367
+                    },
+                    {
+                        "title": "Unattended Authentication to Azure (including managed identities!)",
+                        "url": "https://www.youtube.com/watch?v=7VMPtrqCehE",
+                        "score": 0.999608
+                    },
+                    {
+                        "title": "Azure CLI",
+                        "url": "https://www.codemag.com/Article/2001021/Azure-CLI",
+                        "score": 0.999608
+                    },
+                    {
+                        "title": "Create Azure service principals using the Azure CLI | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/cli/azure/azure-cli-sp-tutorial-1?view=azure-cli-latest",
+                        "score": 0.99955577
+                    },
+                    {
+                        "title": "Automate Azure Analysis Services tasks with service principals | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/analysis-services/azure-analysis-services/analysis-services-service-principal?view=sql-analysis-services-2025",
+                        "score": 0.9995159
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-9",
+                "title": "Custom Prompt 9",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Key Vault API - REST endpoints for storing and retrieving secrets, connection strings, and deployment credentials",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure Key Vault REST endpoints store and retrieve secrets, connection strings, and credentials via versioned APIs, requiring authentication tokens for access.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Azure Key Vault developer's guide | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/key-vault/general/developers-guide",
+                        "score": 0.9999577
+                    },
+                    {
+                        "title": "Accessing the Azure Key Vault using REST and oAuth",
+                        "url": "https://docs.1e.com/en/Content/1e-ps-toolkit/management-cmdlets/accessing-azure-key-vault-using-rest-and-oauth.htm",
+                        "score": 0.99995697
+                    },
+                    {
+                        "title": "Azure Key Vault developer's guide | Azure Docs",
+                        "url": "https://docs.azure.cn/en-us/key-vault/general/developers-guide",
+                        "score": 0.9999502
+                    },
+                    {
+                        "title": "Storing and Retrieving Credentials/Secrets from Azure Key Vault",
+                        "url": "https://michaelemekanzeopara.medium.com/-5bc572bba90d",
+                        "score": 0.99981624
+                    },
+                    {
+                        "title": "Tutorial: Connect Azure services and store secrets in Key Vault | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/service-connector/tutorial-portal-key-vault",
+                        "score": 0.9998134
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-10",
+                "title": "Custom Prompt 10",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure role-based access control (RBAC) - API endpoints for assigning roles (Contributor, Reader, Owner) to service principals and users",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "To assign Azure roles via API, use the REST API with the \"Microsoft.Authorization/roleAssignments/write\" permission. The endpoint is \"PUT /providers/Microsoft.Authorization/roleAssignments/{roleAssignmentId}\". Include roleDefinitionId and principalId in the request body.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Steps to assign an Azure role - Azure RBAC | Azure Docs",
+                        "url": "https://docs.azure.cn/en-us/role-based-access-control/role-assignments-steps",
+                        "score": 0.999977
+                    },
+                    {
+                        "title": "Azure Role-Based Access Control (RBAC) - Tutorials Dojo",
+                        "url": "https://tutorialsdojo.com/azure-role-based-access-control-rbac/",
+                        "score": 0.99994123
+                    },
+                    {
+                        "title": "Assign Azure roles using the REST API - Azure RBAC | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments-rest",
+                        "score": 0.9999374
+                    },
+                    {
+                        "title": "Understanding Role-Based Access Control (RBAC) in Azure",
+                        "url": "https://learn.microsoft.com/en-us/answers/questions/5628201/understanding-role-based-access-control-(rbac)-in",
+                        "score": 0.99993396
+                    },
+                    {
+                        "title": "What is Azure role-based access control (Azure RBAC)? | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/role-based-access-control/overview",
+                        "score": 0.9999008
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-11",
+                "title": "Custom Prompt 11",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Managed Identity - system-assigned and user-assigned identity APIs for applications running in Azure containers or VMs",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure Managed Identities offer system-assigned and user-assigned options for applications in containers or VMs, with user-assigned identities often preferred for shared access across multiple resources. System-assigned identities are tied to the resource lifecycle, while user-assigned identities provide flexibility and reusability. Managed identities simplify credential management and reduce administrative overhead.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Managed identity best practice recommendations - Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/entra/identity/managed-identities-azure-resources/managed-identity-best-practice-recommendations",
+                        "score": 0.99996233
+                    },
+                    {
+                        "title": "Managed identities in Azure Container Apps - Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/container-apps/managed-identity",
+                        "score": 0.99996173
+                    },
+                    {
+                        "title": "Authenticate Azure-hosted .NET apps to Azure resources using a user-assigned managed identity - .NET | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/dotnet/azure/sdk/authentication/user-assigned-managed-identity",
+                        "score": 0.9999403
+                    },
+                    {
+                        "title": "How to use managed identities with Azure Container Instances",
+                        "url": "https://learn.microsoft.com/en-us/azure/container-instances/container-instances-managed-identity",
+                        "score": 0.9999329
+                    },
+                    {
+                        "title": "Configure managed identities on Azure virtual machines (VMs) | Azure Docs",
+                        "url": "https://docs.azure.cn/en-us/entra/identity/managed-identities-azure-resources/how-to-configure-managed-identities",
+                        "score": 0.9999329
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-12",
+                "title": "Custom Prompt 12",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Application Insights - instrumentation key API and endpoint for deployment monitoring and application performance tracking",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure Application Insights uses an instrumentation key for monitoring; its endpoint is based on the chosen Azure cloud region. To retrieve the key, use Azure CLI or SDKs. The key is essential for application performance tracking.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Monitor Go Endpoints with Azure Application Insights",
+                        "url": "https://www.daytona.io/dotfiles/monitor-go-endpoints-with-azure-application-insights",
+                        "score": 0.78572035
+                    },
+                    {
+                        "title": "Connection strings in Application Insights - Azure Monitor | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/app/connection-strings",
+                        "score": 0.709684
+                    },
+                    {
+                        "title": "Application Performance Monitoring with Azure Instrumentation",
+                        "url": "https://medium.com/@barbieri.santiago/application-performance-monitoring-with-azure-instrumentation-64b8f94491f4",
+                        "score": 0.6964752
+                    },
+                    {
+                        "title": "How can I retrieve the instrumentation key for an Application Insights instance in an Azure Resource Group Template? - Stack Overflow",
+                        "url": "https://stackoverflow.com/questions/36659193/how-can-i-retrieve-the-instrumentation-key-for-an-application-insights-instance",
+                        "score": 0.68748367
+                    },
+                    {
+                        "title": "Monitor .NET and Node.js Applications with Application Insights ...",
+                        "url": "https://docs.azure.cn/en-us/azure-monitor/app/classic-api",
+                        "score": 0.67527276
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-13",
+                "title": "Custom Prompt 13",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure App Service - REST API for creating web apps, configuring deployment slots, deployment credentials, and webhook integration",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure App Service REST API allows creating web apps, configuring deployment slots, and managing webhook integration. Use the \"Create or Update Slot\" API for deployment slots. Web app creation uses the \"Create or Update\" API.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Web Apps - Create Deployment Slot - REST API (Azure App Service)",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/appservice/web-apps/create-deployment-slot?view=rest-appservice-2025-05-01",
+                        "score": 0.7999589
+                    },
+                    {
+                        "title": "Web Apps - REST API (Azure App Service)",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/appservice/web-apps?view=rest-appservice-2025-05-01",
+                        "score": 0.73891455
+                    },
+                    {
+                        "title": "Web Apps - Create Or Update Slot - REST API (Azure App Service) | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/appservice/web-apps/create-or-update-slot?view=rest-appservice-2025-05-01",
+                        "score": 0.7343678
+                    },
+                    {
+                        "title": "Tutorial: Host a RESTful API with CORS - Azure App Service | Azure Docs",
+                        "url": "https://docs.azure.cn/en-us/app-service/app-service-web-tutorial-rest-api",
+                        "score": 0.63452125
+                    },
+                    {
+                        "title": "App Service — Build and Host Web Apps | Microsoft Azure",
+                        "url": "https://azure.microsoft.com/en-us/solutions/app-service",
+                        "score": 0.6158511
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-14",
+                "title": "Custom Prompt 14",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Container Instances - API endpoints for deploying and managing containerized applications from GitHub container registries",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure Container Instances API endpoints allow deploying and managing containerized applications from GitHub container registries. Use GitHub Actions for CI/CD and Azure CLI for deployment. Azure Container Registry client library for.NET facilitates managing container images.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Deploy container instance by GitHub Actions - Azure Container Instances | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/container-instances/container-instances-github-action",
+                        "score": 0.7445268
+                    },
+                    {
+                        "title": "Deploying to Azure from Private Container Registries - Ken Muse",
+                        "url": "https://www.kenmuse.com/blog/deploying-to-azure-from-private-container-registries/",
+                        "score": 0.6649108
+                    },
+                    {
+                        "title": "azure-docs-sdk-dotnet/api/overview/azure/latest/containers.containerregistry-readme.md at main · MicrosoftDocs/azure-docs-sdk-dotnet · GitHub",
+                        "url": "https://github.com/MicrosoftDocs/azure-docs-sdk-dotnet/blob/master/api/overview/azure/latest/containers.containerregistry-readme.md",
+                        "score": 0.6617704
+                    },
+                    {
+                        "title": "Configure registry endpoints in Azure IoT Operations - Azure IoT Operations | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/iot-operations/develop-edge-apps/howto-configure-registry-endpoint",
+                        "score": 0.6538572
+                    },
+                    {
+                        "title": "Azure Container Instances REST API reference | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/container-instances/",
+                        "score": 0.65279555
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-15",
+                "title": "Custom Prompt 15",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Kubernetes Service (AKS) - REST API for cluster management, node pools, and Kubernetes dashboard authentication",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure Kubernetes Service (AKS) REST API manages clusters and node pools; Kubernetes dashboard authentication requires RBAC permissions. Use Azure CLI for direct node access.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Azure Kubernetes Service (AKS) REST API reference | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/aks/",
+                        "score": 0.9999535
+                    },
+                    {
+                        "title": "Connect to Azure Kubernetes Service (AKS) cluster nodes - Azure Kubernetes Service | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/aks/node-access",
+                        "score": 0.99993694
+                    },
+                    {
+                        "title": "Access an Azure Kubernetes Service (AKS) API Server - Azure Architecture Center | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/security/access-azure-kubernetes-service-cluster-api-server",
+                        "score": 0.99990904
+                    },
+                    {
+                        "title": "Managed Clusters - REST API (Azure AKS) | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/aks/managed-clusters?view=rest-aks-2026-01-01",
+                        "score": 0.99983907
+                    },
+                    {
+                        "title": "Monitor Azure Kubernetes Service (AKS) - Azure Kubernetes Service | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/aks/monitor-aks",
+                        "score": 0.999795
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-16",
+                "title": "Custom Prompt 16",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure SQL Database - API for creating databases, firewall rules, connection strings, and managed identity authentication",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure SQL Database uses managed identities for authentication, firewall rules for access control, and secure connection strings for external applications. Managed identities enable passwordless access. Firewall rules restrict access to specific IPs or Azure services.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Using Managed Identities to access Azure SQL",
+                        "url": "https://www.fearofoblivion.com/using-managed-identities-to-access-azure-sql",
+                        "score": 0.99995494
+                    },
+                    {
+                        "title": "Secure a Database - Azure SQL Database | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-sql/database/secure-database-tutorial?view=azuresql",
+                        "score": 0.99992514
+                    },
+                    {
+                        "title": "Connect to and Query Azure SQL Database Using Python and the mssql-python Driver - Azure SQL Database | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-sql/database/azure-sql-python-quickstart?view=azuresql",
+                        "score": 0.99988675
+                    },
+                    {
+                        "title": "Connect to and Query Azure SQL Database Using .NET and Entity Framework Core - Azure SQL Database | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-sql/database/azure-sql-dotnet-entity-framework-core-quickstart?view=azuresql",
+                        "score": 0.99982053
+                    },
+                    {
+                        "title": "Connect to Azure SQL with Microsoft Entra authentication and ...",
+                        "url": "https://learn.microsoft.com/en-us/sql/connect/ado-net/sql/azure-active-directory-authentication?view=sql-server-ver17",
+                        "score": 0.9997658
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-17",
+                "title": "Custom Prompt 17",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Storage Account - REST API endpoints for blob storage, shared access signatures (SAS), managed identity access, and lifecycle policies",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure Storage Account REST API endpoints include Blob Service for managing blobs, shared access signatures (SAS) for delegated access, managed identity access for secure authorization, and lifecycle policies for automated management.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Blob Storage REST API - Azure Storage | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/storageservices/blob-service-rest-api",
+                        "score": 0.79958355
+                    },
+                    {
+                        "title": "Get Blob (REST API) - Azure Storage | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/storageservices/get-blob",
+                        "score": 0.7602419
+                    },
+                    {
+                        "title": "Azure Storage REST API Reference",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/storageservices/",
+                        "score": 0.7463059
+                    },
+                    {
+                        "title": "Storage Account Overview - Azure Storage | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/storage/common/storage-account-overview",
+                        "score": 0.7336813
+                    },
+                    {
+                        "title": "List Blobs (REST API) - Azure Storage | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/storageservices/list-blobs",
+                        "score": 0.7304634
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-18",
+                "title": "Custom Prompt 18",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Cosmos DB - API keys, connection strings, and endpoint URLs for NoSQL database deployment and configuration",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure Cosmos DB endpoint and keys are found in the Azure portal under the account's \"Keys\" tab. Use the endpoint URL and primary or secondary key for connection. Keys can also be retrieved via PowerShell or Azure CLI.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Where to find Cosmos DB Endpoint and Key - Microsoft Q&A",
+                        "url": "https://learn.microsoft.com/en-us/answers/questions/1056745/where-to-find-cosmos-db-endpoint-and-key",
+                        "score": 0.7602419
+                    },
+                    {
+                        "title": "Set up your Azure Cosmos DB for NoSQL connection - Microsoft Fabric | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/fabric/data-factory/connector-azure-cosmosdb-for-nosql",
+                        "score": 0.71496695
+                    },
+                    {
+                        "title": "Set up Azure Cosmos DB for NoSQL - Data API builder | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/data-api-builder/concept/database/set-up-cosmosdb",
+                        "score": 0.6796259
+                    },
+                    {
+                        "title": "Connect to different regions with the Azure Cosmos DB for NoSQL SDK | DP-420: Designing and Implementing Cloud-Native Applications Using Microsoft Azure Cosmos DB",
+                        "url": "https://microsoftlearning.github.io/dp-420-cosmos-db-dev/instructions/20-sdk-regions.html",
+                        "score": 0.65252984
+                    },
+                    {
+                        "title": "Integrate the Azure Cosmos DB for NoSQL with Service Connector | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/service-connector/how-to-integrate-cosmos-sql",
+                        "score": 0.62824833
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-19",
+                "title": "Custom Prompt 19",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Queue Storage and Service Bus - endpoints for message-based integration and async job processing in CI/CD pipelines",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure Queue Storage is ideal for simple, cost-effective message queuing, while Azure Service Bus offers advanced features like topics, sessions, and higher message size limits for complex messaging needs. Use Queue Storage for straightforward, low-cost asynchronous processing.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Compare Azure Storage queues and Service Bus queues - Azure Service Bus",
+                        "url": "https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-azure-and-service-bus-queues-compared-contrasted",
+                        "score": 0.99998105
+                    },
+                    {
+                        "title": "Exploring Azure Service Bus and Azure Queue Storage Queues - DEV Community",
+                        "url": "https://dev.to/willvelida/exploring-azure-service-bus-and-azure-queue-storage-queues-4p1g",
+                        "score": 0.99996376
+                    },
+                    {
+                        "title": "Azure Integration Part I: Reasons for Azure Storage Queue, Service Bus Queue, Topics/Subscription and Relays",
+                        "url": "https://spr.com/azure-integration-part-i-reasons-for-azure-storage-queue-service-bus-queue-topicssubscription-and-relays/",
+                        "score": 0.9999461
+                    },
+                    {
+                        "title": "Understanding Storage Queues and Service Bus Queues in Azure",
+                        "url": "https://medium.com/@emer.kurbegovic/understanding-storage-queues-and-service-bus-queues-in-azure-eecf7dad9a9b",
+                        "score": 0.99992216
+                    },
+                    {
+                        "title": "How to Use Azure Queue Storage Message Processing",
+                        "url": "https://oneuptime.com/blog/post/2026-02-16-how-to-implement-azure-queue-storage-message-processing-with-azure-functions-in-typescript/view",
+                        "score": 0.99992156
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-20",
+                "title": "Custom Prompt 20",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Functions - HTTP trigger endpoints, deployment packages, identity binding, and environment variable configuration API",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure Functions HTTP triggers execute serverless functions on HTTP requests. Deployment packages are typically ZIP files. Identity bindings use Azure Active Directory. Environment variables configure function behavior.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "How to create an HTTP trigger in Azure Functions?",
+                        "url": "https://turbo360.com/blog/azure-functions-http-triggers",
+                        "score": 0.69746524
+                    },
+                    {
+                        "title": "How to Use Azure Functions with HTTP",
+                        "url": "https://oneuptime.com/blog/post/2026-02-02-azure-functions-http/view",
+                        "score": 0.6609831
+                    },
+                    {
+                        "title": "Azure Functions HTTP triggers and bindings | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-http-webhook",
+                        "score": 0.64826655
+                    },
+                    {
+                        "title": "Identity based triggers and bindings in Azure functions - Medium",
+                        "url": "https://medium.com/cheranga/identity-based-triggers-and-bindings-in-azure-functions-d61c0d0ba60a",
+                        "score": 0.6342494
+                    },
+                    {
+                        "title": "Azure Functions HTTP trigger | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-http-webhook-trigger",
+                        "score": 0.6175132
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-21",
+                "title": "Custom Prompt 21",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Policy - API for compliance rules, resource tagging, allowed locations, and deployment governance",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure Policy enforces compliance rules, resource tagging, allowed locations, and governance through built-in and custom definitions. It helps ensure resources adhere to organizational standards and regulatory requirements. Azure Policy can be managed via the Azure portal, CLI, or REST API.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Allowed locations - e56962a6-4747-49cd-b67b-bf8b01975c4c Azure Policy",
+                        "url": "https://www.azadvertizer.net/azpolicyadvertizer/e56962a6-4747-49cd-b67b-bf8b01975c4c.html",
+                        "score": 0.7931224
+                    },
+                    {
+                        "title": "Overview of Azure Policy - Azure Policy | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/governance/policy/overview",
+                        "score": 0.78670514
+                    },
+                    {
+                        "title": "Go Go governance! Enforcing Azure Policies with Azure CLI",
+                        "url": "https://www.m365princess.com/blogs/azure-policy/",
+                        "score": 0.7606688
+                    },
+                    {
+                        "title": "Azure Policy REST API | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/policy/",
+                        "score": 0.7507177
+                    },
+                    {
+                        "title": "Azure Governance Done Right: Policies, Blueprints, and Resource Management for Compliance and Control",
+                        "url": "https://www.linkedin.com/pulse/azure-governance-done-right-policies-blueprints-resource-aakash-rahsi-cndgf",
+                        "score": 0.72465646
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-22",
+                "title": "Custom Prompt 22",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Subscription and Resource Groups - API for listing subscriptions, creating resource groups, and managing resource hierarchy",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure provides REST APIs to list subscriptions, create resource groups, and manage resource hierarchy. Use Azure Resource Manager to list resources and deploy templates. Azure Resource Graph can list subscriptions under a management group.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Azure: Management Group vs Subscription vs Resource Group",
+                        "url": "https://www.linkedin.com/pulse/azure-management-group-vs-subscription-resource-debac-manikandan-ibcoc",
+                        "score": 0.99967504
+                    },
+                    {
+                        "title": "Subscriptions - List - REST API (Azure Resource Management) | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/rest/api/resources/subscriptions/list?view=rest-resources-2022-12-01",
+                        "score": 0.9993068
+                    },
+                    {
+                        "title": "AZ-900: Describe the hierarchy of resource groups, subscriptions, and management groups -",
+                        "url": "https://idodata.com/2025/05/15/az-900-describe-the-hierarchy-of-resource-groups-subscriptions-and-management-groups/",
+                        "score": 0.9991704
+                    },
+                    {
+                        "title": "Manage resources - REST - Azure Resource Manager | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/manage-resources-rest",
+                        "score": 0.99903786
+                    },
+                    {
+                        "title": "List all subscriptions under a management group with Azure Resource Graph",
+                        "url": "https://codeisahighway.com/list-all-subscriptions-under-a-management-group-with-azure-resource-graph/",
+                        "score": 0.9988305
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-23",
+                "title": "Custom Prompt 23",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Azure Monitor and Diagnostics - API endpoints for log collection, metrics, alerts, and deployment health checks",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure Monitor uses REST API endpoints for log collection, metrics, alerts, and health checks. Key endpoints include `/providers/microsoft.insights/metrics` for metrics and `/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.Insights/dataCollectionEndpoints/{endpointName}` for data collection rules. Authentication uses Microsoft Entra ID.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Data collection endpoints in Azure Monitor - Azure Monitor | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-endpoint-overview",
+                        "score": 0.7323053
+                    },
+                    {
+                        "title": "Diagnostic Settings in Azure Monitor - Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings",
+                        "score": 0.70580584
+                    },
+                    {
+                        "title": "Azure monitoring REST API walkthrough - Azure Monitor | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/platform/rest-api-walkthrough",
+                        "score": 0.6811549
+                    },
+                    {
+                        "title": "Collect logs and metrics with Azure Log Analytics - Microsoft Fabric | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/fabric/data-engineering/data-collector-api-to-log-ingestion-api",
+                        "score": 0.67166495
+                    },
+                    {
+                        "title": "Overview - Azure Monitor | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/logs/api/overview",
+                        "score": 0.6711479
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-24",
+                "title": "Custom Prompt 24",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "GitHub Webhook format - REST endpoint format to trigger Azure DevOps pipelines when code is pushed to GitHub repository",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "To trigger an Azure DevOps pipeline from a GitHub webhook, send a POST request to `https://dev.azure.com/<organization>/<project>/_apis/pipelines/<pipelineId>/run?api-version=6.0` with the pipeline ID and headers for authorization.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "azure-devops-yaml-schema/content/resources-webhooks-webhook.md at main · MicrosoftDocs/azure-devops-yaml-schema · GitHub",
+                        "url": "https://github.com/MicrosoftDocs/azure-devops-yaml-schema/blob/main/content/resources-webhooks-webhook.md",
+                        "score": 0.78473216
+                    },
+                    {
+                        "title": "Trigger a DevOps Pipeline from Azure DevOps Rest API Webhook",
+                        "url": "https://www.cubesys.com.au/blog/trigger-a-devops-pipeline-from-the-azure-devops-rest-api-webhook",
+                        "score": 0.77364457
+                    },
+                    {
+                        "title": "Trigger Azure DevOps Pipeline using a Webhook | Hardstahl",
+                        "url": "https://hardstl.github.io/posts/trigger-azure-devops-pipeline-using-a-webhook/",
+                        "score": 0.7701369
+                    },
+                    {
+                        "title": "GitHub - tmclnk/azure-devops-webhook: JAX-RS based Azure DevOps Webhook Implementation · GitHub",
+                        "url": "https://github.com/tmclnk/azure-devops-webhook",
+                        "score": 0.7578844
+                    },
+                    {
+                        "title": "GitHub ↔ Azure DevOps Integration: A Deep Dive – Reverse Engineering",
+                        "url": "https://moimhossain.com/2026/03/17/github-%E2%86%94-azure-devops-integration-a-deep-dive/",
+                        "score": 0.75377536
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-25",
+                "title": "Custom Prompt 25",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "OAuth 2.0 authentication flow - token endpoint, scope requirements, authorization code flow for GitHub and Azure integration",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "Azure OAuth 2.0 uses the authorization code flow for GitHub and Azure integration. The token endpoint requires a `code`, `redirect_uri`, and `grant_type`. Scopes must match those requested during authorization.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Microsoft identity platform and OAuth 2.0 authorization code flow - Microsoft identity platform | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow",
+                        "score": 0.9997695
+                    },
+                    {
+                        "title": "azure-guides/aad-oauth2-on-behalf-of.md at master - GitHub",
+                        "url": "https://github.com/swgriffith/azure-guides/blob/master/aad-oauth2-on-behalf-of.md",
+                        "score": 0.9997695
+                    },
+                    {
+                        "title": "Part 4: OAuth 2.0 PKCE Flow with Azure AD | by Shoaib Alam | Medium",
+                        "url": "https://medium.com/@shoaib.alam/part-4-oauth-2-0-pkce-flow-with-azure-ad-cc225c0ed9f6",
+                        "score": 0.9997527
+                    },
+                    {
+                        "title": "GitHub - Azure/AzureAuth: R package for OAuth 2.0 authentication ...",
+                        "url": "https://github.com/Azure/AzureAuth",
+                        "score": 0.9996594
+                    },
+                    {
+                        "title": "Authorization code flow - Azure Active Directory B2C",
+                        "url": "https://learn.microsoft.com/en-us/azure/active-directory-b2c/authorization-code-flow",
+                        "score": 0.999608
+                    }
+                ]
+            },
+            {
+                "promptId": "custom-26",
+                "title": "Custom Prompt 26",
+                "targetAction": "github-to-azure-deployment",
+                "success": true,
+                "query": "Service-to-Service authentication - how to use client credentials (client_id, client_secret, tenant_id) for unattended deployments",
+                "requiredHandlers": [],
+                "docUrl": "https://learn.microsoft.com/en-us/azure/",
+                "answer": "To authenticate Azure services using client credentials, use the client_id, client_secret, and tenant_id in the ClientSecretCredential. This method is ideal for unattended deployments.",
+                "instructionCount": 2,
+                "sources": [
+                    {
+                        "title": "Authenticate .NET apps to Azure services during local development using service principals - .NET | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/dotnet/azure/sdk/authentication/local-development-service-principal",
+                        "score": 0.756376
+                    },
+                    {
+                        "title": "Using Service to Service Authentication - Business Central | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/administration/automation-apis-using-s2s-authentication",
+                        "score": 0.71948266
+                    },
+                    {
+                        "title": "Azure Active Directory - Service to Service calls using Client Credentials | Microsoft Learn",
+                        "url": "https://learn.microsoft.com/en-us/skype-sdk/trusted-application-api/docs/aads2s",
+                        "score": 0.6530611
+                    },
+                    {
+                        "title": "How to Authenticate with Azure Using Service Principal in OpenTofu",
+                        "url": "https://oneuptime.com/blog/post/2026-03-20-azure-service-principal-auth-opentofu/view",
+                        "score": 0.609455
+                    },
+                    {
+                        "title": "Unattended Authentication to Azure (including managed identities!)",
+                        "url": "https://www.youtube.com/watch?v=7VMPtrqCehE",
+                        "score": 0.58919704
+                    }
+                ]
+            }
+        ],
+        "instructions": [
+            {
+                "provider": "unknown",
+                "service": "Storage",
+                "action": "github-to-azure-deployment",
+                "cliCommand": "curl -X POST \\ -H \"Authorization: Bearer $TOKEN\" \\ -H \"Content-Type: application/json\" \\ -d '{\"packageUri\": \" \\ \" # Basic authentication curl -X POST \\ -u ':' \\ -H \"Content-Type: application/json\" \\ -d '{\"packageUri\": \" \\ \"",
+                "description": "Additional CLI command from Deploy Files - Azure App Service | Microsoft Learn"
+            },
+            {
+                "provider": "unknown",
+                "service": "Storage",
+                "action": "github-to-azure-deployment",
+                "cliCommand": "curl -X POST \\ -H \"Authorization: Bearer $TOKEN\" \\ -T @\"\" \\ \" # Basic authentication curl -X POST \\ -u : \\ -T @\"\" \\ \"",
+                "description": "Additional CLI command from Deploy Files - Azure App Service | Microsoft Learn"
+            }
+        ],
+        "handlerBlueprint": {
+            "loginHandler": {
+                "instructionCount": 2,
+                "apiEndpoints": [],
+                "cliCommands": [
+                    "curl -X POST \\ -H \"Authorization: Bearer $TOKEN\" \\ -H \"Content-Type: application/json\" \\ -d '{\"packageUri\": \" \\ \" # Basic authentication curl -X POST \\ -u ':' \\ -H \"Content-Type: application/json\" \\ -d '{\"packageUri\": \" \\ \"",
+                    "curl -X POST \\ -H \"Authorization: Bearer $TOKEN\" \\ -T @\"\" \\ \" # Basic authentication curl -X POST \\ -u : \\ -T @\"\" \\ \""
+                ]
+            },
+            "cliConnectionHandler": {
+                "instructionCount": 2,
+                "apiEndpoints": [],
+                "cliCommands": [
+                    "curl -X POST \\ -H \"Authorization: Bearer $TOKEN\" \\ -H \"Content-Type: application/json\" \\ -d '{\"packageUri\": \" \\ \" # Basic authentication curl -X POST \\ -u ':' \\ -H \"Content-Type: application/json\" \\ -d '{\"packageUri\": \" \\ \"",
+                    "curl -X POST \\ -H \"Authorization: Bearer $TOKEN\" \\ -T @\"\" \\ \" # Basic authentication curl -X POST \\ -u : \\ -T @\"\" \\ \""
+                ]
+            },
+            "iacAcceptorHandler": {
+                "instructionCount": 0,
+                "apiEndpoints": [],
+                "cliCommands": []
+            },
+            "cloudRunSetupHandler": {
+                "instructionCount": 0,
+                "apiEndpoints": [],
+                "cliCommands": []
+            },
+            "cloudStorageHandler": {
+                "instructionCount": 0,
+                "apiEndpoints": [],
+                "cliCommands": []
+            },
+            "gkeSetupHandler": {
+                "instructionCount": 0,
+                "apiEndpoints": [],
+                "cliCommands": []
+            }
+        },
+        "openRouterSynthesis": {
+            "success": true,
+            "engine": "openrouter",
+            "usage": {
+                "promptTokens": 4644,
+                "completionTokens": 1400,
+                "totalTokens": 6044
+            },
+            "result": {
+                "summary": ""
+            }
+        }
+    },
+    "startedAt": "2026-04-11T11:34:31.948Z",
+    "completedAt": "2026-04-11T11:35:43.450Z"
+}

@@ -1,0 +1,126 @@
+version: '3.8'
+
+services:
+  # Redis Cache for Gateway
+  redis:
+    image: redis:7-alpine
+    container_name: mcp-gateway-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - mcp-network
+
+  # Docker MCP Gateway
+  mcp-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: docker-mcp-gateway
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      HOST: 0.0.0.0
+      LOG_LEVEL: info
+      # MCP Server
+      MCP_SERVER_PATH: node
+      MCP_SERVER_ARGS: ../mcp-server/dist/index.js
+      MCP_STARTUP_TIMEOUT: 15000
+      MCP_CALL_TIMEOUT: 30000
+      MCP_MAX_RETRIES: 3
+      # Connection Pool
+      POOL_MAX_CONNECTIONS: 10
+      POOL_MIN_CONNECTIONS: 2
+      POOL_IDLE_TIMEOUT: 30000
+      # Cache
+      CACHE_ENABLED: "true"
+      REDIS_URL: redis://redis:6379
+      CACHE_TTL: 300
+      # Metrics
+      METRICS_ENABLED: "true"
+      # CORS
+      CORS_ENABLED: "true"
+      CORS_ORIGINS: "http://localhost:*,http://127.0.0.1:*"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3001/health', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    volumes:
+      # Mount MCP server for development
+      - ../mcp-server:/app/../mcp-server
+      - ../api:/app/../api
+    networks:
+      - mcp-network
+    restart: unless-stopped
+
+  # Prometheus for monitoring
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: mcp-gateway-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mcp-network
+    depends_on:
+      - mcp-gateway
+    restart: unless-stopped
+
+  # Grafana for visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: mcp-gateway-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: admin
+      GF_INSTALL_PLUGINS: redis-datasource
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana-provisioning:/etc/grafana/provisioning
+    depends_on:
+      - prometheus
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mcp-network
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  mcp-network:
+    driver: bridge

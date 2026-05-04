@@ -1,0 +1,375 @@
+/**
+ * Deploy Worker for CallistoAI
+ * 
+ * Kafka consumer that processes deployment tasks
+ * Uses DeployAgent for actual deployment orchestration
+ */
+
+import { Kafka, Consumer, EachMessagePayload } from 'kafkajs';
+import { logger } from '../utils/logger.js';
+import { JenkinsClient } from '../jenkins/JenkinsClient.js';
+import { KafkaPublisher } from '../kafka/KafkaPublisher.js';
+import { CacheClient } from '../cache/CacheClient.js';
+import { AuditLogger } from '../audit/AuditLogger.js';
+import {
+  DeployAgent,
+  DeployAgentConfig,
+  DeploymentRequest,
+  DeploymentResult,
+  RollbackRequest,
+  RollbackResult
+} from '../agent/DeployAgent.js';
+
+export interface DeployWorkerConfig {
+  kafkaBrokers: string[];
+  groupId: string;
+  deployTopic: string;
+  resultTopic: string;
+  gcpProjectId: string;
+  gcpRegion: string;
+  gcpZone: string;
+  workDir: string;
+}
+
+export interface DeployTaskMessage {
+  taskId: string;
+  type: 'deploy' | 'rollback' | 'status' | 'cancel';
+  payload: DeploymentRequest | RollbackRequest | { deploymentId: string };
+  metadata: {
+    userId: string;
+    correlationId: string;
+    timestamp: string;
+    priority?: 'low' | 'normal' | 'high';
+  };
+}
+
+export interface DeployResultMessage {
+  taskId: string;
+  type: 'deploy_result' | 'rollback_result' | 'status_result' | 'error';
+  success: boolean;
+  payload: DeploymentResult | RollbackResult | { status: string } | null;
+  error?: string;
+  metadata: {
+    correlationId: string;
+    timestamp: string;
+    duration: number;
+  };
+}
+
+export class DeployWorker {
+  private config: DeployWorkerConfig;
+  private kafka: Kafka;
+  private consumer: Consumer;
+  private deployAgent: DeployAgent;
+  private kafkaPublisher: KafkaPublisher;
+  private cacheClient: CacheClient;
+  private auditLogger: AuditLogger;
+  private isRunning: boolean = false;
+
+  constructor(
+    config: DeployWorkerConfig,
+    jenkinsClient: JenkinsClient,
+    kafkaPublisher: KafkaPublisher,
+    cacheClient: CacheClient,
+    auditLogger: AuditLogger
+  ) {
+    this.config = config;
+    this.kafkaPublisher = kafkaPublisher;
+    this.cacheClient = cacheClient;
+    this.auditLogger = auditLogger;
+
+    // Initialize Kafka consumer
+    this.kafka = new Kafka({
+      clientId: 'deploy-worker',
+      brokers: config.kafkaBrokers
+    });
+    this.consumer = this.kafka.consumer({ groupId: config.groupId });
+
+    // Initialize Deploy Agent
+    const agentConfig: DeployAgentConfig = {
+      workDir: config.workDir,
+      gcpProjectId: config.gcpProjectId,
+      gcpRegion: config.gcpRegion,
+      gcpZone: config.gcpZone,
+      defaultTimeout: 600000, // 10 minutes
+      healthCheckRetries: 10,
+      healthCheckInterval: 10000 // 10 seconds
+    };
+
+    this.deployAgent = new DeployAgent(
+      agentConfig,
+      jenkinsClient,
+      kafkaPublisher,
+      cacheClient,
+      auditLogger
+    );
+  }
+
+  /**
+   * Start the deploy worker
+   */
+  async start(): Promise<void> {
+    if (this.isRunning) {
+      logger.warn('Deploy worker is already running');
+      return;
+    }
+
+    try {
+      // Connect to Kafka
+      await this.consumer.connect();
+      logger.info('Deploy worker connected to Kafka');
+
+      // Subscribe to deploy topic
+      await this.consumer.subscribe({
+        topic: this.config.deployTopic,
+        fromBeginning: false
+      });
+      logger.info(`Deploy worker subscribed to topic: ${this.config.deployTopic}`);
+
+      // Start consuming messages
+      this.isRunning = true;
+      await this.consumer.run({
+        eachMessage: async (payload: EachMessagePayload) => {
+          await this.handleMessage(payload);
+        }
+      });
+
+      logger.info('🚀 Deploy worker started successfully');
+    } catch (error) {
+      logger.error('Failed to start deploy worker', { error });
+      throw error;
+    }
+  }
+
+  /**
+   * Stop the deploy worker
+   */
+  async stop(): Promise<void> {
+    if (!this.isRunning) {
+      return;
+    }
+
+    try {
+      this.isRunning = false;
+      await this.consumer.disconnect();
+      logger.info('Deploy worker stopped');
+    } catch (error) {
+      logger.error('Error stopping deploy worker', { error });
+    }
+  }
+
+  /**
+   * Handle incoming deploy task message
+   */
+  private async handleMessage(payload: EachMessagePayload): Promise<void> {
+    const { topic, partition, message } = payload;
+    const startTime = Date.now();
+
+    if (!message.value) {
+      logger.warn('Received empty message', { topic, partition });
+      return;
+    }
+
+    let taskMessage: DeployTaskMessage;
+    try {
+      taskMessage = JSON.parse(message.value.toString()) as DeployTaskMessage;
+    } catch (error) {
+      logger.error('Failed to parse deploy task message', { error });
+      return;
+    }
+
+    logger.info('📥 Received deploy task', {
+      taskId: taskMessage.taskId,
+      type: taskMessage.type,
+      correlationId: taskMessage.metadata.correlationId
+    });
+
+    try {
+      let result: DeployResultMessage;
+
+      switch (taskMessage.type) {
+        case 'deploy':
+          result = await this.handleDeployTask(taskMessage);
+          break;
+        case 'rollback':
+          result = await this.handleRollbackTask(taskMessage);
+          break;
+        case 'status':
+          result = await this.handleStatusTask(taskMessage);
+          break;
+        case 'cancel':
+          result = await this.handleCancelTask(taskMessage);
+          break;
+        default:
+          result = {
+            taskId: taskMessage.taskId,
+            type: 'error',
+            success: false,
+            payload: null,
+            error: `Unknown task type: ${taskMessage.type}`,
+            metadata: {
+              correlationId: taskMessage.metadata.correlationId,
+              timestamp: new Date().toISOString(),
+              duration: Date.now() - startTime
+            }
+          };
+      }
+
+      // Publish result to result topic
+      await this.kafkaPublisher.publish(this.config.resultTopic, result);
+
+      logger.info('✅ Deploy task completed', {
+        taskId: taskMessage.taskId,
+        type: taskMessage.type,
+        success: result.success,
+        duration: result.metadata.duration
+      });
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      logger.error('❌ Deploy task failed', {
+        taskId: taskMessage.taskId,
+        error: errorMessage
+      });
+
+      // Publish error result
+      const errorResult: DeployResultMessage = {
+        taskId: taskMessage.taskId,
+        type: 'error',
+        success: false,
+        payload: null,
+        error: errorMessage,
+        metadata: {
+          correlationId: taskMessage.metadata.correlationId,
+          timestamp: new Date().toISOString(),
+          duration: Date.now() - startTime
+        }
+      };
+
+      await this.kafkaPublisher.publish(this.config.resultTopic, errorResult);
+    }
+  }
+
+  /**
+   * Handle deployment task
+   */
+  private async handleDeployTask(taskMessage: DeployTaskMessage): Promise<DeployResultMessage> {
+    const startTime = Date.now();
+    const request = taskMessage.payload as DeploymentRequest;
+
+    // Log audit event
+    await this.auditLogger.log({
+      eventType: 'deployment.started',
+      userId: taskMessage.metadata.userId,
+      resourceType: 'deployment',
+      resourceId: taskMessage.taskId,
+      action: 'deploy',
+      details: {
+        projectId: request.projectId,
+        strategy: request.strategy,
+        platform: request.platform,
+        environment: request.environment
+      }
+    });
+
+    // Execute deployment
+    const deploymentResult = await this.deployAgent.executeDeploymentWorkflow(request);
+
+    // Cache the result
+    await this.cacheClient.set(
+      `deployment:${deploymentResult.deploymentId}`,
+      JSON.stringify(deploymentResult),
+      86400 // 24 hours
+    );
+
+    return {
+      taskId: taskMessage.taskId,
+      type: 'deploy_result',
+      success: deploymentResult.status === 'success',
+      payload: deploymentResult,
+      metadata: {
+        correlationId: taskMessage.metadata.correlationId,
+        timestamp: new Date().toISOString(),
+        duration: Date.now() - startTime
+      }
+    };
+  }
+
+  /**
+   * Handle rollback task
+   */
+  private async handleRollbackTask(taskMessage: DeployTaskMessage): Promise<DeployResultMessage> {
+    const startTime = Date.now();
+    const request = taskMessage.payload as RollbackRequest;
+
+    // Log audit event
+    await this.auditLogger.log({
+      eventType: 'deployment.rollback_started',
+      userId: taskMessage.metadata.userId,
+      resourceType: 'deployment',
+      resourceId: request.deploymentId,
+      action: 'rollback',
+      details: { reason: request.reason }
+    });
+
+    const rollbackResult = await this.deployAgent.rollbackDeployment(request);
+
+    return {
+      taskId: taskMessage.taskId,
+      type: 'rollback_result',
+      success: rollbackResult.success,
+      payload: rollbackResult,
+      metadata: {
+        correlationId: taskMessage.metadata.correlationId,
+        timestamp: new Date().toISOString(),
+        duration: Date.now() - startTime
+      }
+    };
+  }
+
+  /**
+   * Handle status check task
+   */
+  private async handleStatusTask(taskMessage: DeployTaskMessage): Promise<DeployResultMessage> {
+    const startTime = Date.now();
+    const { deploymentId } = taskMessage.payload as { deploymentId: string };
+
+    const status = await this.deployAgent.getDeploymentStatus(deploymentId);
+
+    return {
+      taskId: taskMessage.taskId,
+      type: 'status_result',
+      success: status !== null,
+      payload: status ? { status: status.stages.map(s => s.status).join(', ') } : null,
+      metadata: {
+        correlationId: taskMessage.metadata.correlationId,
+        timestamp: new Date().toISOString(),
+        duration: Date.now() - startTime
+      }
+    };
+  }
+
+  /**
+   * Handle cancel task
+   */
+  private async handleCancelTask(taskMessage: DeployTaskMessage): Promise<DeployResultMessage> {
+    const startTime = Date.now();
+    const { deploymentId } = taskMessage.payload as { deploymentId: string };
+
+    const cancelled = await this.deployAgent.cancelDeployment(deploymentId);
+
+    return {
+      taskId: taskMessage.taskId,
+      type: 'status_result',
+      success: cancelled,
+      payload: { status: cancelled ? 'cancelled' : 'not_found' },
+      metadata: {
+        correlationId: taskMessage.metadata.correlationId,
+        timestamp: new Date().toISOString(),
+        duration: Date.now() - startTime
+      }
+    };
+  }
+}
+
+export default DeployWorker;
